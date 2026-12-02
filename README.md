@@ -1,0 +1,179 @@
+# HIT Telemetry
+
+[![CI](https://github.com/mateuszpolewski/hit-telemetry/actions/workflows/ci.yml/badge.svg)](https://github.com/mateuszpolewski/hit-telemetry/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Java 25](https://img.shields.io/badge/Java-25_LTS-orange)
+![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-6db33f)
+
+Performance analytics for **High-Intensity Training (HIT)** — the training style built around a single
+working set taken to momentary muscular failure. Upload the workout history exported from your tracking
+app, and HIT Telemetry ingests it idempotently, normalizes exercise names, computes estimated one-rep max
+(e1RM) and time under tension (TUT), and exposes progression data for a dashboard.
+
+> **Status:** the backend ingestion pipeline is complete and tested end to end. Plateau detection, the
+> progression API and the Angular dashboard are in progress — see [Roadmap](#roadmap).
+
+## How an import works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant API as Spring Boot API
+    participant S3 as S3 (private bucket)
+    participant Q as SQS queue
+    participant W as Import worker
+    participant DB as PostgreSQL
+
+    B->>API: POST /api/imports {filename}
+    API->>DB: insert import job (PENDING)
+    API-->>B: pre-signed PUT URL (10 min)
+    B->>S3: PUT CSV directly (never touches the API)
+    S3->>Q: s3:ObjectCreated event
+    Q->>W: deliver message
+    W->>S3: download CSV
+    W->>DB: upsert exercises & sessions,<br/>insert sets ON CONFLICT DO NOTHING,<br/>mark job COMPLETED — one transaction
+    B->>API: GET /api/imports/{id}
+    API-->>B: COMPLETED · 9 inserted · 0 duplicates
+```
+
+Failed messages are retried by SQS; after 3 attempts they move to a dead-letter queue.
+
+## Design highlights
+
+- **Idempotent by construction.** Every set gets a SHA-256 *row hash* over its performance-defining
+  fields (date, exercise, set position, weight, reps, TUT). A unique `(user_id, row_hash)` constraint
+  means re-uploading the same history — or SQS delivering an event twice — never duplicates data; the
+  job simply reports the rows as duplicates.
+- **Tenant isolation in the schema, not just the code.** Every user-owned table carries `user_id`, and
+  child rows reference parents through composite `(id, user_id)` foreign keys, so the database itself
+  rejects a set pointing at another user's session.
+- **Failures are classified.** A malformed CSV fails the job immediately with a line-numbered error
+  (`Line 3: unrecognised date '14/03/2026'`) because retrying cannot help. Transient S3/database errors
+  are rethrown for SQS to retry, and the job is marked `FAILED` on the final attempt before the message
+  is dead-lettered, so a failing import ends in a visible state instead of hanging in `PROCESSING`.
+- **Uploads bypass the API.** Browsers upload straight to a private bucket using short-lived pre-signed
+  URLs; the API's IAM role can only `PutObject` under `imports/`, the worker's only `GetObject`.
+- **Modular monolith.** `ingestion` and `analytics` are separate modules that communicate through a
+  small public interface (`WorkoutSetImporter`) — no JPA entities cross the boundary.
+- **Modern Java.** Records for DTOs and value objects, a `sealed` `ImportStatus` state machine with
+  exhaustive pattern-matching `switch`, JSpecify null-safety annotations, RFC 9457 `ProblemDetail` errors.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Backend | Java 25, Spring Boot 4.2, Spring Security (OAuth2 JWT resource server), Spring Data JPA, Flyway |
+| Messaging & storage | Spring Cloud AWS 4.2 (S3, SQS), PostgreSQL 17 |
+| CSV | OpenCSV |
+| Testing | JUnit 5, AssertJ, Mockito, Testcontainers (PostgreSQL + LocalStack), Awaitility |
+| Local AWS | LocalStack 4.14 via Docker Compose |
+| Infrastructure | Terraform (AWS provider 6): S3, SQS + DLQ, RDS PostgreSQL, IAM |
+| Frontend *(planned)* | Angular 22 — standalone, zoneless, signals |
+
+## Repository layout
+
+```
+backend/      Spring Boot application (modules: shared, ingestion, analytics)
+infra/        Terraform for AWS (eu-central-1 by default)
+localstack/   Init script that provisions S3, SQS, DLQ and event wiring locally
+samples/      Example CSV for trying an import
+```
+
+## Getting started
+
+**Prerequisites:** Java 25 and Docker. Maven is provided by the wrapper (`./mvnw`).
+
+```bash
+# 1. Start PostgreSQL 17 and LocalStack (S3 + SQS are provisioned automatically)
+docker compose up -d --wait
+
+# 2. Run the backend with the local profile (Flyway migrates the database on startup)
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+The `local` profile enables **dev authentication**: requests without a Bearer token are treated as a
+fixed dev user, or as the user given in an `X-Dev-User-Id: <uuid>` header. No identity provider is needed.
+
+### Try an import
+
+```bash
+# Create an import job — the response contains a pre-signed uploadUrl and the job id
+curl -s -X POST localhost:8080/api/imports \
+  -H 'Content-Type: application/json' -d '{"filename":"hit-history-sample.csv"}'
+
+# Upload the sample file to the uploadUrl from the response (the Content-Type is part of the signature)
+curl -X PUT -H 'Content-Type: text/csv' --data-binary @samples/hit-history-sample.csv '<uploadUrl>'
+
+# Check the job — it completes within a couple of seconds
+curl -s localhost:8080/api/imports/<job-id>
+```
+
+### API
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/imports` | Create an import job; returns a pre-signed S3 upload URL |
+| `GET` | `/api/imports` | List your 50 most recent import jobs |
+| `GET` | `/api/imports/{id}` | Job status with row counts or error message |
+
+All errors are returned as RFC 9457 `application/problem+json`.
+
+## CSV format
+
+Columns are matched by name, ignoring case and punctuation, so exports from **Strong**, **Hevy** and the
+canonical format below all work. Extra columns are ignored.
+
+| Column | Required | Accepted names | Notes |
+|---|---|---|---|
+| Date | ✔ | `date`, `start_time`, `workout_date` | ISO dates/timestamps, `14 Mar 2026, 18:30`, `14.03.2026` |
+| Exercise | ✔ | `exercise`, `exercise_name`, `exercise_title` | Normalized: `Leg Press (Machine)` ≡ `leg press machine` |
+| Weight | ✔ | `weight_kg`, `weight` or `weight_lbs` | Pounds are converted to kg; blank means bodyweight |
+| Reps | ✔ | `reps`, `repetitions` | Rows without reps (e.g. cardio) are skipped |
+| TUT | | `tut_seconds`, `seconds`, `duration_seconds` | Time under tension in seconds |
+| Failure | | `reached_failure`, `failure` | Defaults to `true` — this is HIT |
+| Notes | | `notes`, `exercise_notes` | Free text |
+
+```csv
+date,exercise,weight_kg,reps,tut_seconds,reached_failure,notes
+2026-03-17,Leg Press (Machine),140,8,97,true,4/4 cadence
+```
+
+## Testing
+
+```bash
+cd backend
+./mvnw test     # unit tests: parsing, hashing, normalization, e1RM, state machine, retry logic
+./mvnw verify   # + integration tests against real PostgreSQL and LocalStack containers (needs Docker)
+```
+
+Integration tests never mock AWS: they run the full flow — REST call, pre-signed upload to S3, S3 event,
+SQS delivery, worker, database — against Testcontainers.
+
+## Deploying to AWS
+
+The `infra/` directory defines the production architecture: a private S3 bucket (CORS, encryption,
+30-day expiry of raw uploads), SQS with a dead-letter queue, encrypted RDS PostgreSQL in private
+subnets with a Secrets Manager–managed password, and separate least-privilege IAM roles for the API
+and the worker.
+
+```bash
+cd infra
+cp terraform.tfvars.example terraform.tfvars   # set your VPC, private subnets and frontend origin
+terraform init
+terraform plan
+```
+
+> `terraform apply` creates billable resources (notably RDS). Review the plan first.
+
+## Roadmap
+
+- [x] Local infrastructure (Docker Compose + LocalStack) and Terraform for AWS
+- [x] Idempotent CSV ingestion: pre-signed uploads, SQS worker, job tracking, e1RM
+- [ ] Progression API: e1RM / working weight / TUT history, personal records, plateau detection
+- [ ] Angular dashboard: import tracker, exercise progression charts, session detail editing
+
+## License
+
+[MIT](LICENSE)
