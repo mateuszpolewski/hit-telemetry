@@ -44,5 +44,7 @@ hit:
     key-prefix: imports/
     queue: ${HIT_IMPORT_QUEUE:hit-telemetry-import-queue}
     upload-url-ttl: 10m
+    abandoned-upload-grace: 5m
+    abandoned-upload-check-interval: 1m
     max-file-size: 10MB
     max-receive-count: 3

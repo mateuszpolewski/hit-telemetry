@@ -13,7 +13,7 @@ type UploadState =
 
 export const POLL_INTERVAL_MS = 2000;
 
-/** A PENDING job older than the pre-signed URL lifetime (backend `upload-url-ttl`) will never receive its file. */
+/** A PENDING job older than the pre-signed URL lifetime (backend `upload-url-ttl`) can no longer receive its file; the backend fails it shortly after. */
 const UPLOAD_WINDOW_MS = 10 * 60_000;
 
 const STATUS_LABELS: Record<ImportStatus, string> = {

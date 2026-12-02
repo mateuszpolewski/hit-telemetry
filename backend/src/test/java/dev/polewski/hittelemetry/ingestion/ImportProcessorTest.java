@@ -45,7 +45,7 @@ class ImportProcessorTest {
 
     @BeforeEach
     void setUp() {
-        var properties = new IngestionProperties("bucket", "imports/", "queue", Duration.ofMinutes(10),
+        var properties = new IngestionProperties("bucket", "imports/", "queue", Duration.ofMinutes(10), Duration.ofMinutes(5),
                 DataSize.ofKilobytes(1), 3);
         processor = new ImportProcessor(repository, importer, s3Template, properties,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), Clock.fixed(NOW, ZoneOffset.UTC));

@@ -30,7 +30,7 @@ class SchemaMigrationIT {
 
     @Test
     void appliesInitialSchema() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
     }
 
     @Test

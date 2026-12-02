@@ -43,6 +43,9 @@ class ImportFlowIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private AbandonedUploadSweeper sweeper;
+
     private final HttpClient s3Client = HttpClient.newHttpClient();
     private RestClient api;
 
@@ -96,6 +99,22 @@ class ImportFlowIT {
 
         assertThat(result.status()).isEqualTo("FAILED");
         assertThat(result.errorMessage()).contains("Missing required column(s)");
+    }
+
+    @Test
+    void expiresJobsWhoseUploadNeverArrived() {
+        var user = UUID.randomUUID();
+        var abandoned = createImport(user, "abandoned.csv");
+        var fresh = createImport(user, "fresh.csv");
+        jdbc.update("UPDATE import_jobs SET created_at = now() - interval '1 hour' WHERE id = ?",
+                abandoned.job().id());
+
+        sweeper.expireAbandonedUploads();
+
+        var expired = fetch(user, abandoned.job().id());
+        assertThat(expired.status()).isEqualTo("FAILED");
+        assertThat(expired.errorMessage()).isEqualTo(AbandonedUploadSweeper.REASON);
+        assertThat(fetch(user, fresh.job().id()).status()).isEqualTo("PENDING");
     }
 
     @Test
