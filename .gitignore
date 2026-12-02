@@ -17,3 +17,6 @@ frontend/.angular/
 # Env
 .env
 .env.*
+
+# Playwright MCP snapshots
+.playwright-mcp/

@@ -1,0 +1,98 @@
+<header class="page-header">
+  <h1>Import workout history</h1>
+  <p class="muted">
+    Upload a CSV export from Strong, Hevy or the HIT Telemetry format. The file goes straight to storage and is
+    processed in the background. Uploading the same sets again never creates duplicates.
+  </p>
+</header>
+
+@let state = upload();
+<label
+  class="dropzone"
+  [class.active]="dragActive()"
+  [class.busy]="busy()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragActive.set(false)"
+  (drop)="onDrop($event)"
+>
+  <input
+    #fileInput
+    class="visually-hidden"
+    type="file"
+    accept=".csv,text/csv"
+    [disabled]="busy()"
+    (change)="onFileSelected(fileInput)"
+  />
+  @if (state.kind === 'uploading') {
+    <span class="dropzone-title">Uploading {{ state.filename }}…</span>
+    <progress max="1" [value]="state.progress" [attr.aria-label]="'Uploading ' + state.filename"></progress>
+    <span class="muted">{{ state.progress | percent }}</span>
+  } @else {
+    <span class="dropzone-title">Drop a CSV file here or <span class="link">choose a file</span></span>
+    <span class="muted">Up to 10 MB</span>
+  }
+</label>
+
+@if (state.kind === 'failed') {
+  <p class="alert" role="alert">{{ state.message }}</p>
+}
+
+<section class="history" aria-labelledby="history-heading">
+  <div class="section-header">
+    <h2 id="history-heading">Recent imports</h2>
+    @if (polling()) {
+      <span class="muted live" aria-live="polite">Updating…</span>
+    }
+  </div>
+
+  @if (jobs.error(); as error) {
+    <div class="alert" role="alert">
+      Could not load imports. {{ describe(error) }}
+      <button type="button" (click)="jobs.reload()">Retry</button>
+    </div>
+  } @else if (jobs.hasValue()) {
+    @let list = jobs.value();
+    @if (list.length === 0) {
+      <p class="muted">No imports yet. Your first upload will show up here.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">File</th>
+            <th scope="col">Status</th>
+            <th scope="col">Result</th>
+            <th scope="col">Uploaded</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of list; track job.id) {
+            <tr>
+              <td class="filename">{{ job.originalFilename }}</td>
+              <td>
+                <span class="badge" [attr.data-status]="job.status">{{ statusLabels[job.status] }}</span>
+              </td>
+              <td>
+                @switch (job.status) {
+                  @case ('COMPLETED') {
+                    {{ job.insertedRows }} new · {{ job.duplicateRows }} duplicate · {{ job.totalRows }} total
+                  }
+                  @case ('FAILED') {
+                    <span class="error-text">{{ job.errorMessage }}</span>
+                  }
+                  @default {
+                    <span class="muted">—</span>
+                  }
+                }
+              </td>
+              <td>
+                <time [attr.datetime]="job.createdAt">{{ job.createdAt | date: 'medium' }}</time>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <p class="muted">Loading imports…</p>
+  }
+</section>

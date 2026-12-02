@@ -10,8 +10,8 @@ working set taken to momentary muscular failure. Upload the workout history expo
 app, and HIT Telemetry ingests it idempotently, normalizes exercise names, computes estimated one-rep max
 (e1RM) and time under tension (TUT), and exposes progression data for a dashboard.
 
-> **Status:** the backend ingestion pipeline is complete and tested end to end. Plateau detection, the
-> progression API and the Angular dashboard are in progress — see [Roadmap](#roadmap).
+> **Status:** the ingestion pipeline and the Angular import screen are complete and tested end to end.
+> Plateau detection, the progression API and the dashboard are in progress — see [Roadmap](#roadmap).
 
 ## How an import works
 
@@ -69,12 +69,13 @@ Failed messages are retried by SQS; after 3 attempts they move to a dead-letter 
 | Testing | JUnit 5, AssertJ, Mockito, Testcontainers (PostgreSQL + LocalStack), Awaitility |
 | Local AWS | LocalStack 4.14 via Docker Compose |
 | Infrastructure | Terraform (AWS provider 6): S3, SQS + DLQ, RDS PostgreSQL, IAM |
-| Frontend *(planned)* | Angular 22 — standalone, zoneless, signals |
+| Frontend | Angular 22 — standalone, zoneless, signals, `httpResource`; Vitest |
 
 ## Repository layout
 
 ```
 backend/      Spring Boot application (modules: shared, ingestion, analytics)
+frontend/     Angular single-page app
 infra/        Terraform for AWS (eu-central-1 by default)
 localstack/   Init script that provisions S3, SQS, DLQ and event wiring locally
 samples/      Example CSV for trying an import
@@ -82,7 +83,7 @@ samples/      Example CSV for trying an import
 
 ## Getting started
 
-**Prerequisites:** Java 25 and Docker. Maven is provided by the wrapper (`./mvnw`).
+**Prerequisites:** Java 25, Node 22+ and Docker. Maven is provided by the wrapper (`./mvnw`).
 
 ```bash
 # 1. Start PostgreSQL 17 and LocalStack (S3 + SQS are provisioned automatically)
@@ -91,7 +92,15 @@ docker compose up -d --wait
 # 2. Run the backend with the local profile (Flyway migrates the database on startup)
 cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+
+# 3. In another terminal, run the frontend (proxies /api to the backend on :8080)
+cd frontend
+npm ci
+npm start      # http://localhost:4200
 ```
+
+Open http://localhost:4200 and drop `samples/hit-history-sample.csv` onto the import screen. The browser
+uploads the file straight to S3 (LocalStack) and the job list refreshes itself until the worker finishes.
 
 The `local` profile enables **dev authentication**: requests without a Bearer token are treated as a
 fixed dev user, or as the user given in an `X-Dev-User-Id: <uuid>` header. No identity provider is needed.
@@ -146,6 +155,9 @@ date,exercise,weight_kg,reps,tut_seconds,reached_failure,notes
 cd backend
 ./mvnw test     # unit tests: parsing, hashing, normalization, e1RM, state machine, retry logic
 ./mvnw verify   # + integration tests against real PostgreSQL and LocalStack containers (needs Docker)
+
+cd ../frontend
+npm test -- --watch=false   # component and API-client tests (Vitest)
 ```
 
 Integration tests never mock AWS: they run the full flow — REST call, pre-signed upload to S3, S3 event,
@@ -172,7 +184,8 @@ terraform plan
 - [x] Local infrastructure (Docker Compose + LocalStack) and Terraform for AWS
 - [x] Idempotent CSV ingestion: pre-signed uploads, SQS worker, job tracking, e1RM
 - [ ] Progression API: e1RM / working weight / TUT history, personal records, plateau detection
-- [ ] Angular dashboard: import tracker, exercise progression charts, session detail editing
+- [x] Angular import screen: direct-to-S3 upload with progress, self-refreshing job tracker
+- [ ] Angular dashboard: exercise progression charts, session detail editing
 
 ## License
 
