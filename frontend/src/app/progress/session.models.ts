@@ -1,0 +1,31 @@
+export interface SetDetail {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  weightKg: number;
+  reps: number;
+  tutSeconds: number | null;
+  e1rmKg: number | null;
+  reachedFailure: boolean;
+  setOrder: number;
+  notes: string | null;
+}
+
+export interface SessionDetail {
+  id: string;
+  date: string;
+  notes: string | null;
+  sets: SetDetail[];
+}
+
+/** Mirrors the backend limits in SessionMessages. */
+export const MAX_NOTES_LENGTH = 2000;
+export const MAX_TUT_SECONDS = 3600;
+
+export function sessionUrl(sessionId: string): string {
+  return `/api/sessions/${encodeURIComponent(sessionId)}`;
+}
+
+export function setUrl(setId: string): string {
+  return `/api/sets/${encodeURIComponent(setId)}`;
+}

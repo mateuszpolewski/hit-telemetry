@@ -10,8 +10,8 @@ working set taken to momentary muscular failure. Upload the workout history expo
 app, and HIT Telemetry ingests it idempotently, normalizes exercise names, computes estimated one-rep max
 (e1RM) and time under tension (TUT), and exposes progression data for a dashboard.
 
-> **Status:** ingestion, the progression API and the Angular import and progress screens are complete
-> and tested end to end. Session editing is next — see [Roadmap](#roadmap).
+> **Status:** ingestion, progression analytics and all three screens (import, progress dashboard,
+> session editor) are complete and tested end to end — see [Roadmap](#roadmap).
 
 ## How an import works
 
@@ -102,7 +102,8 @@ npm start      # http://localhost:4200
 Open http://localhost:4200/imports and drop `samples/hit-history-sample.csv` onto the import screen. The
 browser uploads the file straight to S3 (LocalStack) and the job list refreshes itself until the worker
 finishes. The **Progress** screen then shows each exercise's e1RM, working weight and time under tension
-over time, with personal records marked and plateaus called out.
+over time, with personal records marked and plateaus called out. Select any point, bar or table row to
+open that session and edit its time under tension or post-workout notes.
 
 The `local` profile enables **dev authentication**: requests without a Bearer token are treated as a
 fixed dev user, or as the user given in an `X-Dev-User-Id: <uuid>` header. No identity provider is needed.
@@ -130,6 +131,9 @@ curl -s localhost:8080/api/imports/<job-id>
 | `GET` | `/api/imports/{id}` | Job status with row counts or error message |
 | `GET` | `/api/exercises` | Exercises with session count, latest and best e1RM and trend, most recently trained first |
 | `GET` | `/api/exercises/{id}/progression` | Top set per session (weight, reps, TUT, e1RM) with personal-record flags and trend |
+| `GET` | `/api/sessions/{id}` | One workout session with all its sets |
+| `PATCH` | `/api/sessions/{id}` | Replace post-workout notes (`{"notes": "..."}`; blank clears) |
+| `PATCH` | `/api/sets/{id}` | Replace a set's time under tension (`{"tutSeconds": 90}`; `null` clears, max 3600) |
 
 All errors are returned as RFC 9457 `application/problem+json`.
 
@@ -137,6 +141,9 @@ All errors are returned as RFC 9457 `application/problem+json`.
 personal record when its e1RM beats every earlier session; the first session is the baseline. Because HIT
 aims to progress almost every workout, three consecutive sessions without a new record mark the exercise
 as a **plateau**. Import jobs whose file never arrives are failed automatically once the upload link expires.
+
+**Edits survive re-imports.** Editing TUT or notes never changes a set's row hash, so importing the same
+CSV again still counts those rows as duplicates and leaves your edits in place.
 
 ## CSV format
 
@@ -195,7 +202,7 @@ terraform plan
 - [x] Progression API: e1RM / working weight / TUT history, personal records, plateau detection
 - [x] Angular import screen: direct-to-S3 upload with progress, self-refreshing job tracker
 - [x] Angular progress dashboard: e1RM / weight / TUT charts, PR markers, plateau alerts, table view
-- [ ] Session detail drawer: edit TUT and post-workout notes
+- [x] Session detail drawer: edit TUT and post-workout notes
 
 ## License
 

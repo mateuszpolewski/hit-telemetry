@@ -1,0 +1,165 @@
+package dev.polewski.hittelemetry.analytics.sessions;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.polewski.hittelemetry.TestcontainersConfiguration;
+import dev.polewski.hittelemetry.analytics.NewWorkoutSet;
+import dev.polewski.hittelemetry.analytics.WorkoutSetImporter;
+import dev.polewski.hittelemetry.shared.security.DevAuthenticationFilter;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.client.RestClient;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles({"dev", "it"})
+@Import(TestcontainersConfiguration.class)
+class SessionApiIT {
+
+    private static final LocalDate DATE = LocalDate.of(2026, 3, 3);
+    private static final AtomicInteger ROW = new AtomicInteger();
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private WorkoutSetImporter importer;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private RestClient api;
+    private UUID user;
+    private NewWorkoutSet legPress;
+    private NewWorkoutSet pullover;
+
+    @BeforeEach
+    void setUp() {
+        api = RestClient.builder().baseUrl("http://localhost:" + port).build();
+        user = UUID.randomUUID();
+        legPress = set("Leg Press", "140", 8, 95);
+        pullover = set("Pullover", "60", 10, null);
+        importSets(legPress, pullover);
+    }
+
+    @Test
+    void returnsSessionWithItsSetsByExercise() {
+        var session = getSession(sessionId());
+
+        assertThat(session.date()).isEqualTo(DATE);
+        assertThat(session.notes()).isNull();
+        assertThat(session.sets()).extracting(SessionMessages.SetDetail::exerciseName)
+                .containsExactly("Leg Press", "Pullover");
+        assertThat(session.sets().getFirst().tutSeconds()).isEqualTo(95);
+        assertThat(session.sets().getFirst().e1rmKg()).isEqualByComparingTo("177.33");
+    }
+
+    @Test
+    void savesTrimmedNotesAndClearsBlankOnes() {
+        var sessionId = sessionId();
+
+        var updated = patch("/api/sessions/{id}", sessionId, Map.of("notes", "  Slept badly, still hit 8 reps  "))
+                .body(SessionMessages.SessionDetail.class);
+        assertThat(updated.notes()).isEqualTo("Slept badly, still hit 8 reps");
+
+        patch("/api/sessions/{id}", sessionId, Map.of("notes", "   ")).toBodilessEntity();
+        assertThat(getSession(sessionId).notes()).isNull();
+    }
+
+    @Test
+    void editsTimeUnderTensionAndKeepsTheEditOnReimport() {
+        var setId = getSession(sessionId()).sets().getLast().id();
+
+        var updated = patch("/api/sets/{id}", setId, Map.of("tutSeconds", 88)).body(SessionMessages.SetDetail.class);
+        assertThat(updated.tutSeconds()).isEqualTo(88);
+        assertThat(updated.exerciseName()).isEqualTo("Pullover");
+
+        importSets(pullover);
+        assertThat(getSession(sessionId()).sets().getLast().tutSeconds()).isEqualTo(88);
+
+        var cleared = new HashMap<String, Object>();
+        cleared.put("tutSeconds", null);
+        assertThat(patch("/api/sets/{id}", setId, cleared).body(SessionMessages.SetDetail.class).tutSeconds())
+                .isNull();
+    }
+
+    @Test
+    void rejectsInvalidValuesWithProblemDetail() {
+        var setId = getSession(sessionId()).sets().getFirst().id();
+
+        assertThat(problemStatus(patchRequest("/api/sets/{id}", setId, Map.of("tutSeconds", -1)))).isEqualTo(400);
+        assertThat(problemStatus(patchRequest("/api/sets/{id}", setId, Map.of("tutSeconds", 3601)))).isEqualTo(400);
+        assertThat(problemStatus(patchRequest("/api/sessions/{id}", sessionId(),
+                Map.of("notes", "x".repeat(SessionMessages.MAX_NOTES_LENGTH + 1))))).isEqualTo(400);
+    }
+
+    @Test
+    void otherTenantsCannotReadOrEdit() {
+        var sessionId = sessionId();
+        var setId = getSession(sessionId).sets().getFirst().id();
+        var stranger = UUID.randomUUID().toString();
+
+        assertThat(problemStatus(api.get().uri("/api/sessions/{id}", sessionId)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, stranger))).isEqualTo(404);
+        assertThat(problemStatus(api.patch().uri("/api/sets/{id}", setId)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, stranger)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("tutSeconds", 1)))).isEqualTo(404);
+        assertThat(getSession(sessionId).sets().getFirst().tutSeconds()).isEqualTo(95);
+    }
+
+    private SessionMessages.SessionDetail getSession(UUID sessionId) {
+        return api.get().uri("/api/sessions/{id}", sessionId)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .retrieve().body(SessionMessages.SessionDetail.class);
+    }
+
+    private RestClient.RequestBodySpec patchRequest(String uri, UUID id, Map<String, ?> body) {
+        return (RestClient.RequestBodySpec) api.patch().uri(uri, id)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body);
+    }
+
+    private RestClient.ResponseSpec patch(String uri, UUID id, Map<String, ?> body) {
+        return patchRequest(uri, id, body).retrieve();
+    }
+
+    private static int problemStatus(RestClient.RequestHeadersSpec<?> request) {
+        return request.exchange((_, response) -> {
+            assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+            return response.getStatusCode();
+        }).value();
+    }
+
+    private UUID sessionId() {
+        return jdbc.queryForObject("SELECT id FROM workout_sessions WHERE user_id = ? AND session_date = ?",
+                UUID.class, user, DATE);
+    }
+
+    private void importSets(NewWorkoutSet... sets) {
+        var jobId = UUID.randomUUID();
+        jdbc.update("INSERT INTO import_jobs (id, user_id, s3_key, original_filename) VALUES (?, ?, ?, 'seed.csv')",
+                jobId, user, "imports/%s/%s.csv".formatted(user, jobId));
+        importer.importSets(user, jobId, List.of(sets));
+    }
+
+    private static NewWorkoutSet set(String exercise, String weightKg, int reps, Integer tutSeconds) {
+        return new NewWorkoutSet(DATE, exercise, exercise.toLowerCase(), new BigDecimal(weightKg), reps, tutSeconds,
+                true, 1, null, "%064x".formatted(ROW.incrementAndGet()));
+    }
+}

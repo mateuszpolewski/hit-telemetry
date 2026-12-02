@@ -8,6 +8,7 @@ import {
   input,
   LOCALE_ID,
   model,
+  output,
   signal,
 } from '@angular/core';
 import { linearScale, niceTicks, segments, spreadIndexes } from './chart-scales';
@@ -42,6 +43,8 @@ export class TrendChart {
   /** Legend label for marked points; marked points are only emphasised when this is set. */
   readonly markerLabel = input<string | null>(null);
   readonly activeIndex = model<number | null>(null);
+  /** A session was chosen: click, or Enter / Space on the focused chart. */
+  readonly pick = output<number>();
 
   // Same locale as Angular's pipes elsewhere on the page. Dates are calendar days, so format them in UTC.
   private readonly locale = inject(LOCALE_ID);
@@ -190,6 +193,13 @@ export class TrendChart {
     this.activeIndex.set(xs.length > 0 ? nearest : null);
   }
 
+  protected onClick(): void {
+    const index = this.activeIndex();
+    if (index !== null) {
+      this.pick.emit(index);
+    }
+  }
+
   protected onPointerLeave(): void {
     this.engaged.set(false);
     this.activeIndex.set(null);
@@ -214,6 +224,9 @@ export class TrendChart {
     if (next !== null) {
       event.preventDefault();
       this.activeIndex.set(next);
+    } else if ((event.key === 'Enter' || event.key === ' ') && this.activeIndex() !== null) {
+      event.preventDefault();
+      this.pick.emit(this.activeIndex()!);
     }
   }
 }

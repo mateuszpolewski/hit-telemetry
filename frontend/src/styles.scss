@@ -134,3 +134,8 @@ table {
     border-bottom: none;
   }
 }
+
+/* No background scrolling behind a modal dialog. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+}

@@ -72,4 +72,16 @@ describe('TrendChart', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.activeIndex()).toBe(0);
   });
+
+  it('opens the active session on Enter', async () => {
+    await render({});
+    const picked: number[] = [];
+    fixture.componentInstance.pick.subscribe((index) => picked.push(index));
+
+    element.querySelector('svg')!.dispatchEvent(new FocusEvent('focus'));
+    press('ArrowLeft');
+    press('Enter');
+
+    expect(picked).toEqual([2]);
+  });
 });

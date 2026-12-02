@@ -14,7 +14,7 @@
       [attr.viewBox]="'0 0 ' + width() + ' ' + height"
       role="group"
       tabindex="0"
-      [attr.aria-label]="summary() + '. Use the arrow keys to read each session.'"
+      [attr.aria-label]="summary() + '. Use the arrow keys to read each session and Enter to open it.'"
       (focus)="onFocus()"
       (blur)="onPointerLeave()"
       (keydown)="onKeydown($event)"
@@ -71,6 +71,7 @@
           [attr.width]="width()"
           [attr.height]="geo.plot.bottom - geo.plot.top"
           (pointermove)="onPointerMove($event)"
+          (click)="onClick()"
           (pointerleave)="onPointerLeave()"
         />
       </g>

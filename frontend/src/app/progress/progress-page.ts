@@ -10,12 +10,13 @@ import {
   progressionUrl,
   SessionPoint,
 } from './progression.models';
+import { SessionDrawer } from './session-drawer';
 import { TrendBadge } from './trend-badge';
 import { ChartPoint, TrendChart } from './trend-chart';
 
 @Component({
   selector: 'app-progress-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, TrendBadge, TrendChart],
+  imports: [DatePipe, DecimalPipe, RouterLink, SessionDrawer, TrendBadge, TrendChart],
   templateUrl: './progress-page.html',
   styleUrl: './progress-page.scss',
 })
@@ -51,6 +52,7 @@ export class ProgressPage {
   });
 
   protected readonly showTable = signal(false);
+  protected readonly openSessionId = signal<string | null>(null);
 
   protected readonly e1rmPoints = computed(() =>
     this.chartPoints((s) => s.e1rmKg, (s) => s.personalRecord),
@@ -73,6 +75,18 @@ export class ProgressPage {
       records: sessions.filter((s) => s.personalRecord).length,
     };
   });
+
+  protected openSessionAt(index: number): void {
+    const session = this.shown()?.sessions[index];
+    if (session) {
+      this.openSessionId.set(session.sessionId);
+    }
+  }
+
+  protected onSessionSaved(): void {
+    this.progression.reload();
+    this.exercises.reload();
+  }
 
   protected describe(error: unknown): string {
     return errorMessage(error);

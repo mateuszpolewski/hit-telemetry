@@ -1,0 +1,117 @@
+<dialog #dialog aria-labelledby="session-drawer-title" (cancel)="requestClose($event)">
+  <form novalidate (submit)="save($event)">
+    <header class="drawer-header">
+      <div>
+        <p class="eyebrow">Workout session</p>
+        <h2 id="session-drawer-title">
+          @if (session.hasValue()) {
+            {{ session.value().date | date: 'EEEE, MMM d, y' }}
+          } @else {
+            Session
+          }
+        </h2>
+      </div>
+      <button type="button" class="icon-button" aria-label="Close" (click)="requestClose()">
+        ✕
+      </button>
+    </header>
+
+    <div class="drawer-body">
+      @if (session.error(); as error) {
+        <div class="alert" role="alert">
+          Could not load this session. {{ describe(error) }}
+          <button type="button" (click)="session.reload()">Retry</button>
+        </div>
+      } @else if (session.hasValue()) {
+        <section aria-labelledby="sets-heading">
+          <h3 id="sets-heading">Sets</h3>
+          <ul class="sets">
+            @for (setField of sessionForm.sets; track setField.id().value(); let i = $index) {
+              @let set = setAt(i);
+              <li class="set">
+                <div class="set-summary">
+                  <span class="set-name">{{ set.exerciseName }}</span>
+                  <span class="muted">
+                    {{ set.weightKg | number: '1.0-2' }} kg × {{ set.reps }}
+                    @if (set.e1rmKg !== null) {
+                      · e1RM {{ set.e1rmKg | number: '1.0-1' }} kg
+                    }
+                    @if (!set.reachedFailure) {
+                      · stopped before failure
+                    }
+                  </span>
+                  @if (set.notes) {
+                    <span class="set-notes">{{ set.notes }}</span>
+                  }
+                </div>
+                <label class="tut">
+                  <span>TUT</span>
+                  <span class="tut-input">
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      step="1"
+                      [formField]="setField.tutSeconds"
+                      [attr.aria-label]="
+                        'Time under tension for ' + set.exerciseName + ', in seconds'
+                      "
+                      [attr.aria-invalid]="setField.tutSeconds().invalid()"
+                    />
+                    <span class="muted">s</span>
+                  </span>
+                </label>
+                @for (error of setField.tutSeconds().errors(); track error.kind) {
+                  <p class="field-error">{{ error.message }}</p>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="notes">
+          <label for="session-notes"><h3>Post-workout notes</h3></label>
+          <textarea
+            id="session-notes"
+            rows="5"
+            placeholder="How did it feel? Sleep, energy, cadence, anything worth remembering."
+            [formField]="sessionForm.notes"
+            [attr.aria-invalid]="sessionForm.notes().invalid()"
+            aria-describedby="notes-count"
+          ></textarea>
+          <p id="notes-count" class="muted counter">{{ model().notes.length }} / {{ maxNotes }}</p>
+          @for (error of sessionForm.notes().errors(); track error.kind) {
+            <p class="field-error">{{ error.message }}</p>
+          }
+        </section>
+      } @else {
+        <p class="muted">Loading session…</p>
+      }
+    </div>
+
+    <footer class="drawer-footer">
+      @if (saveError(); as message) {
+        <p class="alert" role="alert">{{ message }}</p>
+      }
+      @if (confirmingDiscard()) {
+        <div class="discard" role="alert">
+          <span>Discard your unsaved changes?</span>
+          <button type="button" (click)="close()">Discard</button>
+          <button type="button" (click)="confirmingDiscard.set(false)">Keep editing</button>
+        </div>
+      } @else {
+        <div class="actions">
+          <button type="button" (click)="requestClose()">Cancel</button>
+          <button
+            type="submit"
+            class="primary"
+            [disabled]="
+              !session.hasValue() || sessionForm().invalid() || sessionForm().submitting()
+            "
+          >
+            {{ sessionForm().submitting() ? 'Saving…' : 'Save' }}
+          </button>
+        </div>
+      }
+    </footer>
+  </form>
+</dialog>

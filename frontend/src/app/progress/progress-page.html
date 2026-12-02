@@ -110,6 +110,9 @@
           </div>
         </dl>
 
+        <p class="muted hint">
+          Select a point or bar to open that session and edit its TUT or notes.
+        </p>
         <div class="charts">
           <app-trend-chart
             heading="Estimated 1RM (Epley)"
@@ -117,12 +120,14 @@
             markerLabel="Personal record"
             [points]="e1rmPoints()"
             [(activeIndex)]="activeIndex"
+            (pick)="openSessionAt($event)"
           />
           <app-trend-chart
             heading="Working weight"
             unit="kg"
             [points]="weightPoints()"
             [(activeIndex)]="activeIndex"
+            (pick)="openSessionAt($event)"
           />
           @if (hasTut()) {
             <app-trend-chart
@@ -131,6 +136,7 @@
               kind="column"
               [points]="tutPoints()"
               [(activeIndex)]="activeIndex"
+              (pick)="openSessionAt($event)"
             />
           } @else {
             <p class="muted no-tut">No time under tension recorded for this exercise.</p>
@@ -170,7 +176,15 @@
               <tbody>
                 @for (session of exercise.sessions; track session.sessionId) {
                   <tr>
-                    <td>{{ session.date | date: 'mediumDate' }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="link-button"
+                        (click)="openSessionId.set(session.sessionId)"
+                      >
+                        {{ session.date | date: 'mediumDate' }}
+                      </button>
+                    </td>
                     <td class="num">{{ session.weightKg | number: '1.0-2' }} kg</td>
                     <td class="num">{{ session.reps }}</td>
                     <td class="num">
@@ -194,3 +208,9 @@
     </section>
   </div>
 }
+
+<app-session-drawer
+  [sessionId]="openSessionId()"
+  (closed)="openSessionId.set(null)"
+  (saved)="onSessionSaved()"
+/>

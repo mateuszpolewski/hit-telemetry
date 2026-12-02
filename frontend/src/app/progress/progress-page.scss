@@ -187,3 +187,16 @@
   font-weight: 600;
   text-decoration: none;
 }
+
+.hint {
+  font-size: 0.875rem;
+  margin-bottom: -0.5rem;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
