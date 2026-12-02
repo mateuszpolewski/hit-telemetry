@@ -126,8 +126,15 @@ curl -s localhost:8080/api/imports/<job-id>
 | `POST` | `/api/imports` | Create an import job; returns a pre-signed S3 upload URL |
 | `GET` | `/api/imports` | List your 50 most recent import jobs |
 | `GET` | `/api/imports/{id}` | Job status with row counts or error message |
+| `GET` | `/api/exercises` | Exercises with session count, latest and best e1RM and trend, most recently trained first |
+| `GET` | `/api/exercises/{id}/progression` | Top set per session (weight, reps, TUT, e1RM) with personal-record flags and trend |
 
 All errors are returned as RFC 9457 `application/problem+json`.
+
+**Records and plateaus.** Each session is represented by its top set (highest e1RM). A session is a
+personal record when its e1RM beats every earlier session; the first session is the baseline. Because HIT
+aims to progress almost every workout, three consecutive sessions without a new record mark the exercise
+as a **plateau**. Import jobs whose file never arrives are failed automatically once the upload link expires.
 
 ## CSV format
 
@@ -183,7 +190,7 @@ terraform plan
 
 - [x] Local infrastructure (Docker Compose + LocalStack) and Terraform for AWS
 - [x] Idempotent CSV ingestion: pre-signed uploads, SQS worker, job tracking, e1RM
-- [ ] Progression API: e1RM / working weight / TUT history, personal records, plateau detection
+- [x] Progression API: e1RM / working weight / TUT history, personal records, plateau detection
 - [x] Angular import screen: direct-to-S3 upload with progress, self-refreshing job tracker
 - [ ] Angular dashboard: exercise progression charts, session detail editing
 
