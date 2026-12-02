@@ -1,0 +1,124 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { ProgressPage } from './progress-page';
+import { EXERCISES_URL, ExerciseProgression, ExerciseSummary, progressionUrl } from './progression.models';
+
+const chestPress: ExerciseSummary = {
+  id: 'chest',
+  name: 'Chest Press',
+  sessionCount: 4,
+  firstSessionDate: '2026-03-03',
+  lastSessionDate: '2026-03-24',
+  latestE1rmKg: 96,
+  bestE1rmKg: 99,
+  trend: { status: 'PLATEAU', sessionsSinceRecord: 3, lastRecordDate: '2026-03-03' },
+};
+
+const legPress: ExerciseSummary = {
+  ...chestPress,
+  id: 'leg',
+  name: 'Leg Press',
+  latestE1rmKg: 180,
+  trend: { status: 'PROGRESSING', sessionsSinceRecord: 0, lastRecordDate: '2026-03-24' },
+};
+
+function progression(summary: ExerciseSummary): ExerciseProgression {
+  return {
+    id: summary.id,
+    name: summary.name,
+    bestE1rmKg: 99,
+    trend: summary.trend,
+    sessions: [
+      { sessionId: 's1', date: '2026-03-03', weightKg: 80, reps: 7, tutSeconds: 80, e1rmKg: 98.67, personalRecord: false },
+      { sessionId: 's2', date: '2026-03-10', weightKg: 82.5, reps: 6, tutSeconds: null, e1rmKg: 99, personalRecord: true },
+      { sessionId: 's3', date: '2026-03-17', weightKg: 80, reps: 6, tutSeconds: 74, e1rmKg: 96, personalRecord: false },
+    ],
+  };
+}
+
+describe('ProgressPage', () => {
+  let fixture: ComponentFixture<ProgressPage>;
+  let http: HttpTestingController;
+  let element: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [ProgressPage],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ProgressPage);
+    element = fixture.nativeElement as HTMLElement;
+  });
+
+  afterEach(() => http.verify());
+
+  async function respond(url: string, body: object): Promise<void> {
+    TestBed.tick();
+    http.expectOne(url).flush(body);
+    // Not whenStable(): the next request (the selected exercise) may already be pending.
+    await Promise.resolve();
+    TestBed.tick();
+  }
+
+  it('invites an import when there is no data', async () => {
+    await respond(EXERCISES_URL, []);
+
+    expect(element.textContent).toContain('No training data yet');
+    expect(element.querySelector('a[href="/imports"]')).not.toBeNull();
+  });
+
+  it('opens the most recently trained exercise and flags its plateau', async () => {
+    await respond(EXERCISES_URL, [chestPress, legPress]);
+    await respond(progressionUrl('chest'), progression(chestPress));
+
+    expect(element.querySelector('h1')?.textContent).toContain('Chest Press');
+    expect(element.querySelector('[role=status]')?.textContent).toContain('No new e1RM record in 3 sessions');
+    expect(element.querySelector('[aria-current=page]')?.textContent).toContain('Chest Press');
+    expect(element.querySelectorAll('app-trend-chart')).toHaveLength(3);
+  });
+
+  it('shows the exercise named in the route', async () => {
+    fixture.componentRef.setInput('exerciseId', 'leg');
+    await respond(EXERCISES_URL, [chestPress, legPress]);
+    await respond(progressionUrl('leg'), progression(legPress));
+
+    expect(element.querySelector('h1')?.textContent).toContain('Leg Press');
+    expect(element.querySelector('[role=status]')).toBeNull();
+  });
+
+  it('summarises records and change since the first session', async () => {
+    await respond(EXERCISES_URL, [chestPress]);
+    await respond(progressionUrl('chest'), progression(chestPress));
+
+    const stats = element.querySelector('.stats')!.textContent!;
+    expect(stats).toContain('1 personal record');
+    expect(stats).toContain('▼ -2.7 kg since Mar 3');
+    expect(stats).toContain('Last on Mar 17, 2026');
+  });
+
+  it('offers every value as a table', async () => {
+    await respond(EXERCISES_URL, [chestPress]);
+    await respond(progressionUrl('chest'), progression(chestPress));
+
+    (element.querySelector('.table-toggle button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    const rows = element.querySelectorAll('#session-table tbody tr');
+    expect(rows).toHaveLength(3);
+    expect(rows[1].textContent).toContain('Personal record');
+    expect(rows[1].textContent).toContain('—');
+  });
+
+  it('reports a failed load with the problem detail', async () => {
+    TestBed.tick();
+    http
+      .expectOne(EXERCISES_URL)
+      .flush({ title: 'Internal Server Error', detail: 'Database unavailable' }, { status: 500, statusText: '' });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role=alert]')?.textContent).toContain('Database unavailable');
+  });
+});

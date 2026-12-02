@@ -1,0 +1,141 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+figure {
+  margin: 0;
+  padding: 1rem 1rem 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.chart-title {
+  font-weight: 600;
+}
+
+.legend,
+.tooltip-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--series-1);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--series-1);
+}
+
+.frame {
+  position: relative;
+}
+
+svg {
+  display: block;
+  overflow: visible;
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+}
+
+.grid line {
+  stroke: var(--grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.grid .baseline {
+  stroke: var(--axis);
+}
+
+.tick,
+.end-label {
+  font-size: 12px;
+  fill: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.end-label {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.line {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.column {
+  fill: var(--series-1);
+
+  &.active {
+    opacity: 0.75;
+  }
+}
+
+.dot,
+.marker {
+  fill: var(--series-1);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.marker {
+  stroke-width: 2.5;
+}
+
+.crosshair {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(12px);
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+
+  &.flip {
+    transform: translateX(calc(-100% - 12px));
+  }
+
+  strong {
+    font-size: 1rem;
+    color: var(--text);
+  }
+}

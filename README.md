@@ -10,8 +10,8 @@ working set taken to momentary muscular failure. Upload the workout history expo
 app, and HIT Telemetry ingests it idempotently, normalizes exercise names, computes estimated one-rep max
 (e1RM) and time under tension (TUT), and exposes progression data for a dashboard.
 
-> **Status:** the ingestion pipeline and the Angular import screen are complete and tested end to end.
-> Plateau detection, the progression API and the dashboard are in progress — see [Roadmap](#roadmap).
+> **Status:** ingestion, the progression API and the Angular import and progress screens are complete
+> and tested end to end. Session editing is next — see [Roadmap](#roadmap).
 
 ## How an import works
 
@@ -99,8 +99,10 @@ npm ci
 npm start      # http://localhost:4200
 ```
 
-Open http://localhost:4200 and drop `samples/hit-history-sample.csv` onto the import screen. The browser
-uploads the file straight to S3 (LocalStack) and the job list refreshes itself until the worker finishes.
+Open http://localhost:4200/imports and drop `samples/hit-history-sample.csv` onto the import screen. The
+browser uploads the file straight to S3 (LocalStack) and the job list refreshes itself until the worker
+finishes. The **Progress** screen then shows each exercise's e1RM, working weight and time under tension
+over time, with personal records marked and plateaus called out.
 
 The `local` profile enables **dev authentication**: requests without a Bearer token are treated as a
 fixed dev user, or as the user given in an `X-Dev-User-Id: <uuid>` header. No identity provider is needed.
@@ -192,7 +194,8 @@ terraform plan
 - [x] Idempotent CSV ingestion: pre-signed uploads, SQS worker, job tracking, e1RM
 - [x] Progression API: e1RM / working weight / TUT history, personal records, plateau detection
 - [x] Angular import screen: direct-to-S3 upload with progress, self-refreshing job tracker
-- [ ] Angular dashboard: exercise progression charts, session detail editing
+- [x] Angular progress dashboard: e1RM / weight / TUT charts, PR markers, plateau alerts, table view
+- [ ] Session detail drawer: edit TUT and post-workout notes
 
 ## License
 

@@ -18,6 +18,13 @@
   --success-fg: light-dark(#166534, #86efac);
   --danger-bg: light-dark(#fee2e2, #3b1618);
   --danger-fg: light-dark(#b91c1c, #fca5a5);
+  --warning-bg: light-dark(#fef3c7, #3a2a08);
+  --warning-fg: light-dark(#92400e, #fcd34d);
+
+  /* Charts: series slot 1, validated against --surface in both modes. */
+  --series-1: light-dark(#257de0, #338ced);
+  --grid: light-dark(#e7e7e7, #262b36);
+  --axis: light-dark(#c2c2c2, #4a5160);
 
   --radius: 0.75rem;
 

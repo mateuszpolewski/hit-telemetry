@@ -1,0 +1,75 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ChartPoint, TrendChart } from './trend-chart';
+
+const POINTS: ChartPoint[] = [
+  { date: '2026-03-03', value: 95.6, marked: false },
+  { date: '2026-03-10', value: 99, marked: true },
+  { date: '2026-03-17', value: null, marked: false },
+  { date: '2026-03-24', value: 96, marked: false },
+];
+
+describe('TrendChart', () => {
+  let fixture: ComponentFixture<TrendChart>;
+  let element: HTMLElement;
+
+  async function render(inputs: Record<string, unknown>): Promise<void> {
+    fixture = TestBed.createComponent(TrendChart);
+    fixture.componentRef.setInput('heading', 'Estimated 1RM');
+    fixture.componentRef.setInput('unit', 'kg');
+    fixture.componentRef.setInput('points', POINTS);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    element = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+  }
+
+  function press(key: string): void {
+    element.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  }
+
+  it('labels the latest value directly and breaks the line at missing values', async () => {
+    await render({});
+
+    expect(element.querySelector('.end-label')?.textContent?.trim()).toBe('96 kg');
+    expect(element.querySelectorAll('path.line')).toHaveLength(2);
+    expect(element.querySelector('svg')?.getAttribute('aria-label')).toContain('4 sessions, latest 96 kg');
+  });
+
+  it('marks flagged points only when they have a legend label', async () => {
+    await render({});
+    expect(element.querySelectorAll('circle.marker')).toHaveLength(0);
+
+    fixture.componentRef.setInput('markerLabel', 'Personal record');
+    await fixture.whenStable();
+
+    expect(element.querySelectorAll('circle.marker')).toHaveLength(1);
+    expect(element.querySelector('figcaption')?.textContent).toContain('Personal record');
+  });
+
+  it('draws columns from the baseline for column charts', async () => {
+    await render({ kind: 'column' });
+
+    expect(element.querySelectorAll('path.column')).toHaveLength(3);
+    expect(element.querySelector('path.line')).toBeNull();
+  });
+
+  it('reads sessions with the keyboard and shares the position', async () => {
+    await render({ markerLabel: 'Personal record' });
+
+    element.querySelector('svg')!.dispatchEvent(new FocusEvent('focus'));
+    press('ArrowLeft');
+    press('ArrowLeft');
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.activeIndex()).toBe(1);
+    const tooltip = element.querySelector('.tooltip')!.textContent!;
+    expect(tooltip).toContain('99 kg');
+    expect(tooltip).toContain('Mar 10, 2026');
+    expect(tooltip).toContain('Personal record');
+
+    press('Home');
+    await fixture.whenStable();
+    expect(fixture.componentInstance.activeIndex()).toBe(0);
+  });
+});

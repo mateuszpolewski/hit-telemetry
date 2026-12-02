@@ -1,0 +1,87 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { errorMessage } from '../shared/problem-detail';
+import {
+  EXERCISES_URL,
+  ExerciseProgression,
+  ExerciseSummary,
+  progressionUrl,
+  SessionPoint,
+} from './progression.models';
+import { TrendBadge } from './trend-badge';
+import { ChartPoint, TrendChart } from './trend-chart';
+
+@Component({
+  selector: 'app-progress-page',
+  imports: [DatePipe, DecimalPipe, RouterLink, TrendBadge, TrendChart],
+  templateUrl: './progress-page.html',
+  styleUrl: './progress-page.scss',
+})
+export class ProgressPage {
+  /** Route parameter; without it the most recently trained exercise is shown. */
+  readonly exerciseId = input<string>();
+
+  protected readonly exercises = httpResource<ExerciseSummary[]>(() => EXERCISES_URL);
+
+  protected readonly selectedId = computed(() => {
+    const fromRoute = this.exerciseId();
+    if (fromRoute) {
+      return fromRoute;
+    }
+    return this.exercises.hasValue() ? this.exercises.value()[0]?.id : undefined;
+  });
+
+  protected readonly progression = httpResource<ExerciseProgression>(() => {
+    const id = this.selectedId();
+    return id ? progressionUrl(id) : undefined;
+  });
+
+  /** Keeps the previous exercise on screen (dimmed) while the next one loads. */
+  protected readonly shown = linkedSignal<ExerciseProgression | undefined, ExerciseProgression | undefined>({
+    source: () => (this.progression.hasValue() ? this.progression.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value,
+  });
+
+  /** Shared crosshair position across the three charts; reset when the exercise changes. */
+  protected readonly activeIndex = linkedSignal<string | undefined, number | null>({
+    source: this.selectedId,
+    computation: () => null,
+  });
+
+  protected readonly showTable = signal(false);
+
+  protected readonly e1rmPoints = computed(() =>
+    this.chartPoints((s) => s.e1rmKg, (s) => s.personalRecord),
+  );
+  protected readonly weightPoints = computed(() => this.chartPoints((s) => s.weightKg));
+  protected readonly tutPoints = computed(() => this.chartPoints((s) => s.tutSeconds));
+  protected readonly hasTut = computed(() => this.tutPoints().some((p) => p.value !== null));
+
+  protected readonly stats = computed(() => {
+    const sessions = this.shown()?.sessions ?? [];
+    const rated = sessions.filter((s) => s.e1rmKg !== null);
+    const first = rated.at(0);
+    const latest = rated.at(-1);
+    return {
+      sessionCount: sessions.length,
+      lastDate: sessions.at(-1)?.date ?? null,
+      latest: latest?.e1rmKg ?? null,
+      change: first && latest && first !== latest ? latest.e1rmKg! - first.e1rmKg! : null,
+      firstDate: first?.date ?? null,
+      records: sessions.filter((s) => s.personalRecord).length,
+    };
+  });
+
+  protected describe(error: unknown): string {
+    return errorMessage(error);
+  }
+
+  private chartPoints(
+    value: (s: SessionPoint) => number | null,
+    marked: (s: SessionPoint) => boolean = () => false,
+  ): ChartPoint[] {
+    return (this.shown()?.sessions ?? []).map((s) => ({ date: s.date, value: value(s), marked: marked(s) }));
+  }
+}

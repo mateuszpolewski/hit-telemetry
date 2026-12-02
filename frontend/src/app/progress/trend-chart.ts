@@ -1,0 +1,219 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  LOCALE_ID,
+  model,
+  signal,
+} from '@angular/core';
+import { linearScale, niceTicks, segments, spreadIndexes } from './chart-scales';
+
+export interface ChartPoint {
+  /** ISO calendar date (YYYY-MM-DD). */
+  date: string;
+  value: number | null;
+  marked: boolean;
+}
+
+const HEIGHT = 200;
+const MARGIN = { top: 16, right: 64, bottom: 28, left: 48 };
+const BAR_MAX = 24;
+const BAR_GAP = 2;
+
+
+/**
+ * Single-series time chart (line or columns) in plain SVG. Hover position is a two-way `activeIndex`
+ * so sibling charts share one crosshair; only the chart under the pointer or focus shows its tooltip.
+ */
+@Component({
+  selector: 'app-trend-chart',
+  templateUrl: './trend-chart.html',
+  styleUrl: './trend-chart.scss',
+})
+export class TrendChart {
+  readonly heading = input.required<string>();
+  readonly unit = input.required<string>();
+  readonly kind = input<'line' | 'column'>('line');
+  readonly points = input.required<ChartPoint[]>();
+  /** Legend label for marked points; marked points are only emphasised when this is set. */
+  readonly markerLabel = input<string | null>(null);
+  readonly activeIndex = model<number | null>(null);
+
+  // Same locale as Angular's pipes elsewhere on the page. Dates are calendar days, so format them in UTC.
+  private readonly locale = inject(LOCALE_ID);
+  private readonly valueFormat = new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 });
+  private readonly tickDateFormat = new Intl.DateTimeFormat(this.locale, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  private readonly fullDateFormat = new Intl.DateTimeFormat(this.locale, { dateStyle: 'medium', timeZone: 'UTC' });
+
+  protected readonly height = HEIGHT;
+  protected readonly width = signal(640);
+  protected readonly engaged = signal(false);
+
+  protected readonly geometry = computed(() => {
+    const points = this.points();
+    const width = this.width();
+    const column = this.kind() === 'column';
+    const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: HEIGHT - MARGIN.bottom };
+
+    const values = points.flatMap((p) => (p.value === null ? [] : [p.value]));
+    const ticks = values.length > 0 ? niceTicks(column ? 0 : Math.min(...values), Math.max(...values)) : [];
+    const y = linearScale([ticks[0] ?? 0, ticks.at(-1) ?? 1], [plot.bottom, plot.top]);
+
+    const slot = (plot.right - plot.left) / Math.max(points.length, 1);
+    const barWidth = column ? Math.max(4, Math.min(BAR_MAX, slot - BAR_GAP)) : 0;
+    const inset = barWidth / 2;
+    const times = points.map((p) => Date.parse(p.date));
+    const x = linearScale([Math.min(...times), Math.max(...times)], [plot.left + inset, plot.right - inset]);
+    const xs = times.map(x);
+
+    const labelCount = Math.max(2, Math.floor((plot.right - plot.left) / 80));
+    return {
+      plot,
+      xs,
+      barWidth,
+      yTicks: ticks.map((value) => ({ y: y(value), label: this.valueFormat.format(value) })),
+      xTicks: spreadIndexes(points.length, labelCount).map((i) => ({
+        x: xs[i],
+        label: this.tickDateFormat.format(times[i]),
+      })),
+      ys: points.map((p) => (p.value === null ? null : y(p.value))),
+    };
+  });
+
+  protected readonly linePaths = computed(() => {
+    const { xs, ys } = this.geometry();
+    const indexed = ys.map((yValue, i) => ({ x: xs[i], y: yValue }));
+    return segments(indexed, (p) => p.y !== null).map((run) =>
+      run.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y!.toFixed(1)}`).join(' '),
+    );
+  });
+
+  /** Columns grow from the baseline with a 4px rounded data end and a square foot. */
+  protected readonly columns = computed(() => {
+    const { xs, ys, barWidth, plot } = this.geometry();
+    return ys.flatMap((top, i) => {
+      if (top === null) {
+        return [];
+      }
+      const x0 = xs[i] - barWidth / 2;
+      const x1 = xs[i] + barWidth / 2;
+      const r = Math.min(4, barWidth / 2, plot.bottom - top);
+      const d =
+        `M${x0},${plot.bottom} V${top + r} Q${x0},${top} ${x0 + r},${top} ` +
+        `H${x1 - r} Q${x1},${top} ${x1},${top + r} V${plot.bottom} Z`;
+      return [{ index: i, d }];
+    });
+  });
+
+  protected readonly markers = computed(() => {
+    if (!this.markerLabel()) {
+      return [];
+    }
+    const { xs, ys } = this.geometry();
+    return this.points().flatMap((p, i) => (p.marked && ys[i] !== null ? [{ x: xs[i], y: ys[i]! }] : []));
+  });
+
+  /** The last value is labelled directly; everything else is on the axis, tooltip and table. */
+  protected readonly endpoint = computed(() => {
+    const points = this.points();
+    const { xs, ys } = this.geometry();
+    for (let i = points.length - 1; i >= 0; i--) {
+      const yValue = ys[i];
+      if (yValue !== null) {
+        const offset = this.kind() === 'column' ? this.geometry().barWidth / 2 + 6 : 10;
+        return {
+          x: xs[i],
+          labelX: xs[i] + offset,
+          y: yValue,
+          label: `${this.valueFormat.format(points[i].value!)} ${this.unit()}`,
+        };
+      }
+    }
+    return null;
+  });
+
+  protected readonly active = computed(() => {
+    const index = this.activeIndex();
+    const point = index === null ? undefined : this.points()[index];
+    if (index === null || point === undefined) {
+      return null;
+    }
+    const { xs, ys } = this.geometry();
+    return {
+      x: xs[index],
+      y: ys[index],
+      value: point.value === null ? '—' : `${this.valueFormat.format(point.value)} ${this.unit()}`,
+      date: this.fullDateFormat.format(Date.parse(point.date)),
+      marked: point.marked && this.markerLabel() !== null,
+      flip: xs[index] > this.width() / 2,
+    };
+  });
+
+  protected readonly summary = computed(() => {
+    const points = this.points();
+    const end = this.endpoint();
+    return `${this.heading()}: ${points.length} sessions` + (end ? `, latest ${end.label}` : '');
+  });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observer = new ResizeObserver(([entry]) =>
+        this.width.set(Math.max(280, Math.round(entry.contentRect.width))),
+      );
+      observer.observe(host.nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    const svg = (event.currentTarget as SVGElement).ownerSVGElement ?? (event.currentTarget as SVGSVGElement);
+    const left = svg.getBoundingClientRect().left;
+    const pointerX = event.clientX - left;
+    const xs = this.geometry().xs;
+    let nearest = 0;
+    xs.forEach((x, i) => {
+      if (Math.abs(x - pointerX) < Math.abs(xs[nearest] - pointerX)) {
+        nearest = i;
+      }
+    });
+    this.engaged.set(true);
+    this.activeIndex.set(xs.length > 0 ? nearest : null);
+  }
+
+  protected onPointerLeave(): void {
+    this.engaged.set(false);
+    this.activeIndex.set(null);
+  }
+
+  protected onFocus(): void {
+    this.engaged.set(true);
+    if (this.activeIndex() === null && this.points().length > 0) {
+      this.activeIndex.set(this.points().length - 1);
+    }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const last = this.points().length - 1;
+    const current = this.activeIndex() ?? last;
+    const next =
+      event.key === 'ArrowLeft' ? Math.max(0, current - 1)
+      : event.key === 'ArrowRight' ? Math.min(last, current + 1)
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : null;
+    if (next !== null) {
+      event.preventDefault();
+      this.activeIndex.set(next);
+    }
+  }
+}

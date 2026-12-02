@@ -1,0 +1,91 @@
+<figure>
+  <figcaption>
+    <span class="chart-title">{{ heading() }}</span>
+    @if (markerLabel() && markers().length > 0) {
+      <span class="legend"><span class="legend-dot" aria-hidden="true"></span>{{ markerLabel() }}</span>
+    }
+  </figcaption>
+
+  @let geo = geometry();
+  <div class="frame">
+    <svg
+      [attr.width]="width()"
+      [attr.height]="height"
+      [attr.viewBox]="'0 0 ' + width() + ' ' + height"
+      role="group"
+      tabindex="0"
+      [attr.aria-label]="summary() + '. Use the arrow keys to read each session.'"
+      (focus)="onFocus()"
+      (blur)="onPointerLeave()"
+      (keydown)="onKeydown($event)"
+    >
+      <g class="grid" aria-hidden="true">
+        @for (tick of geo.yTicks; track tick.label) {
+          <line [attr.x1]="geo.plot.left" [attr.x2]="geo.plot.right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+          <text class="tick" [attr.x]="geo.plot.left - 8" [attr.y]="tick.y" text-anchor="end" dominant-baseline="middle">
+            {{ tick.label }}
+          </text>
+        }
+        <line class="baseline" [attr.x1]="geo.plot.left" [attr.x2]="geo.plot.right" [attr.y1]="geo.plot.bottom" [attr.y2]="geo.plot.bottom" />
+        @for (tick of geo.xTicks; track $index) {
+          <text class="tick" [attr.x]="tick.x" [attr.y]="geo.plot.bottom + 18" text-anchor="middle">{{ tick.label }}</text>
+        }
+      </g>
+
+      <g aria-hidden="true">
+        @if (kind() === 'column') {
+          @for (column of columns(); track column.index) {
+            <path class="column" [class.active]="column.index === activeIndex()" [attr.d]="column.d" />
+          }
+        } @else {
+          @for (d of linePaths(); track $index) {
+            <path class="line" [attr.d]="d" />
+          }
+        }
+
+        @if (active(); as a) {
+          <line class="crosshair" [attr.x1]="a.x" [attr.x2]="a.x" [attr.y1]="geo.plot.top" [attr.y2]="geo.plot.bottom" />
+        }
+
+        @for (marker of markers(); track $index) {
+          <circle class="marker" [attr.cx]="marker.x" [attr.cy]="marker.y" r="5" />
+        }
+
+        @if (endpoint(); as end) {
+          @if (kind() === 'line') {
+            <circle class="dot" [attr.cx]="end.x" [attr.cy]="end.y" r="4" />
+          }
+          <text class="end-label" [attr.x]="end.labelX" [attr.y]="end.y" dominant-baseline="middle">{{ end.label }}</text>
+        }
+
+        @if (active(); as a) {
+          @if (kind() === 'line' && a.y !== null) {
+            <circle class="dot" [attr.cx]="a.x" [attr.cy]="a.y" r="5" />
+          }
+        }
+
+        <rect
+          class="hit"
+          [attr.x]="0"
+          [attr.y]="geo.plot.top"
+          [attr.width]="width()"
+          [attr.height]="geo.plot.bottom - geo.plot.top"
+          (pointermove)="onPointerMove($event)"
+          (pointerleave)="onPointerLeave()"
+        />
+      </g>
+    </svg>
+
+    @if (engaged()) {
+      @if (active(); as a) {
+        <div class="tooltip" [class.flip]="a.flip" [style.left.px]="a.x" aria-live="polite">
+          <strong>{{ a.value }}</strong>
+          <span>{{ a.date }}</span>
+          @if (a.marked) {
+            <span class="tooltip-flag"><span class="legend-dot" aria-hidden="true"></span>{{ markerLabel() }}</span>
+          }
+        </div>
+      }
+    }
+  </div>
+</figure>

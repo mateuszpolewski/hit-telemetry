@@ -1,0 +1,196 @@
+@if (exercises.error(); as error) {
+  <div class="alert" role="alert">
+    Could not load exercises. {{ describe(error) }}
+    <button type="button" (click)="exercises.reload()">Retry</button>
+  </div>
+} @else if (!exercises.hasValue()) {
+  <p class="muted">Loading exercises…</p>
+} @else if (exercises.value().length === 0) {
+  <section class="empty">
+    <h1>No training data yet</h1>
+    <p class="muted">
+      Import your workout history to see e1RM progression, personal records and plateaus.
+    </p>
+    <a class="button" routerLink="/imports">Import a CSV</a>
+  </section>
+} @else {
+  <div class="layout">
+    <nav class="exercise-list" aria-label="Exercises">
+      <h2 class="list-heading">Exercises</h2>
+      <ul>
+        @for (exercise of exercises.value(); track exercise.id) {
+          <li>
+            <a
+              [routerLink]="['/progress', exercise.id]"
+              [class.selected]="exercise.id === selectedId()"
+              [attr.aria-current]="exercise.id === selectedId() ? 'page' : null"
+            >
+              <span class="exercise-name">{{ exercise.name }}</span>
+              <span class="exercise-meta">
+                <app-trend-badge [status]="exercise.trend.status" />
+                <span class="muted">
+                  @if (exercise.latestE1rmKg !== null) {
+                    {{ exercise.latestE1rmKg | number: '1.0-1' }} kg ·
+                  }
+                  {{ exercise.sessionCount }}
+                  {{ exercise.sessionCount === 1 ? 'session' : 'sessions' }}
+                </span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <section
+      class="detail"
+      [class.stale]="progression.isLoading()"
+      [attr.aria-busy]="progression.isLoading()"
+    >
+      @if (progression.error(); as error) {
+        <div class="alert" role="alert">
+          Could not load this exercise. {{ describe(error) }}
+          <button type="button" (click)="progression.reload()">Retry</button>
+        </div>
+      } @else if (shown(); as exercise) {
+        @let s = stats();
+        <header class="detail-header">
+          <h1>{{ exercise.name }}</h1>
+          <app-trend-badge [status]="exercise.trend.status" />
+        </header>
+
+        @if (exercise.trend.status === 'PLATEAU') {
+          <div class="plateau" role="status">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+              <path d="M8 2 L15 14 H1 Z M8 6.5 V9.5 M8 11.75 V12" />
+            </svg>
+            <p>
+              <strong>Plateau.</strong>
+              No new e1RM record in {{ exercise.trend.sessionsSinceRecord }} sessions. The last
+              record was on {{ exercise.trend.lastRecordDate | date: 'mediumDate' }}.
+            </p>
+          </div>
+        }
+
+        <dl class="stats">
+          <div class="stat">
+            <dt>Best e1RM</dt>
+            <dd class="stat-value">
+              @if (exercise.bestE1rmKg !== null) {
+                {{ exercise.bestE1rmKg | number: '1.0-1' }} <span class="unit">kg</span>
+              } @else {
+                —
+              }
+            </dd>
+            <dd class="stat-note">
+              {{ s.records }} {{ s.records === 1 ? 'personal record' : 'personal records' }}
+            </dd>
+          </div>
+          <div class="stat">
+            <dt>Latest e1RM</dt>
+            <dd class="stat-value">
+              @if (s.latest !== null) {
+                {{ s.latest | number: '1.0-1' }} <span class="unit">kg</span>
+              } @else {
+                —
+              }
+            </dd>
+            @if (s.change !== null) {
+              <dd class="stat-note" [class.up]="s.change > 0" [class.down]="s.change < 0">
+                {{ s.change > 0 ? '▲ +' : s.change < 0 ? '▼ ' : ''
+                }}{{ s.change | number: '1.0-1' }} kg since
+                {{ s.firstDate | date: 'MMM d' }}
+              </dd>
+            }
+          </div>
+          <div class="stat">
+            <dt>Sessions</dt>
+            <dd class="stat-value">{{ s.sessionCount }}</dd>
+            <dd class="stat-note">Last on {{ s.lastDate | date: 'mediumDate' }}</dd>
+          </div>
+        </dl>
+
+        <div class="charts">
+          <app-trend-chart
+            heading="Estimated 1RM (Epley)"
+            unit="kg"
+            markerLabel="Personal record"
+            [points]="e1rmPoints()"
+            [(activeIndex)]="activeIndex"
+          />
+          <app-trend-chart
+            heading="Working weight"
+            unit="kg"
+            [points]="weightPoints()"
+            [(activeIndex)]="activeIndex"
+          />
+          @if (hasTut()) {
+            <app-trend-chart
+              heading="Time under tension"
+              unit="s"
+              kind="column"
+              [points]="tutPoints()"
+              [(activeIndex)]="activeIndex"
+            />
+          } @else {
+            <p class="muted no-tut">No time under tension recorded for this exercise.</p>
+          }
+        </div>
+
+        <div class="table-toggle">
+          <button
+            type="button"
+            [attr.aria-expanded]="showTable()"
+            aria-controls="session-table"
+            (click)="showTable.set(!showTable())"
+          >
+            {{ showTable() ? 'Hide session table' : 'Show session table' }}
+          </button>
+        </div>
+
+        @if (showTable()) {
+          <div class="table-scroll">
+            <table id="session-table">
+              <caption class="visually-hidden">
+                {{
+                  exercise.name
+                }}
+                sessions
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="num">Weight</th>
+                  <th scope="col" class="num">Reps</th>
+                  <th scope="col" class="num">TUT</th>
+                  <th scope="col" class="num">e1RM</th>
+                  <th scope="col">Record</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (session of exercise.sessions; track session.sessionId) {
+                  <tr>
+                    <td>{{ session.date | date: 'mediumDate' }}</td>
+                    <td class="num">{{ session.weightKg | number: '1.0-2' }} kg</td>
+                    <td class="num">{{ session.reps }}</td>
+                    <td class="num">
+                      {{ session.tutSeconds === null ? '—' : session.tutSeconds + ' s' }}
+                    </td>
+                    <td class="num">
+                      {{
+                        session.e1rmKg === null ? '—' : (session.e1rmKg | number: '1.0-1') + ' kg'
+                      }}
+                    </td>
+                    <td>{{ session.personalRecord ? 'Personal record' : '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <p class="muted">Loading progression…</p>
+      }
+    </section>
+  </div>
+}
