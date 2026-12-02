@@ -1,0 +1,10 @@
+date,exercise,weight_kg,reps,tut_seconds,reached_failure,notes
+2026-03-03,Leg Press (Machine),135,8,96,true,4/4 cadence
+2026-03-03,Pullover (Machine),57.5,9,88,true,
+2026-03-03,Chest Press (Machine),77.5,7,80,true,
+2026-03-10,Leg Press (Machine),137.5,8,95,true,
+2026-03-10,Pullover (Machine),57.5,10,92,true,
+2026-03-10,Chest Press (Machine),80,6,74,true,Shoulder felt tight
+2026-03-17,Leg Press (Machine),140,8,97,true,
+2026-03-17,Pullover (Machine),60,8,85,true,
+2026-03-17,Chest Press (Machine),80,6,72,true,

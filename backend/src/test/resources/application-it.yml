@@ -1,0 +1,11 @@
+# Integration tests: datasource and AWS endpoints/credentials come from Testcontainers @ServiceConnection.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:0/issuer
+  cloud:
+    aws:
+      s3:
+        path-style-access-enabled: true

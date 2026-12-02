@@ -1,0 +1,5 @@
+# Dev security profile: Bearer-less requests authenticate as X-Dev-User-Id or this default user.
+hit:
+  security:
+    dev:
+      default-user-id: 00000000-0000-0000-0000-000000000001

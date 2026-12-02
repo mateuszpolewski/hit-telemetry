@@ -1,0 +1,30 @@
+# Local development against docker-compose (PostgreSQL 17 + LocalStack).
+# Activating "local" also activates the "dev" security profile (see spring.profiles.group).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hit_telemetry
+    username: hit
+    password: hit
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Resolved lazily; only consulted when a real Bearer token is sent.
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8180/realms/hit-telemetry}
+
+  cloud:
+    aws:
+      endpoint: http://localhost:4566
+      region:
+        static: eu-central-1
+      # LocalStack accepts any credentials; these are not real AWS keys.
+      credentials:
+        access-key: ${AWS_ACCESS_KEY_ID:test}
+        secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+      s3:
+        path-style-access-enabled: true
+
+logging:
+  level:
+    dev.polewski.hittelemetry: DEBUG

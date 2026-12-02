@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: hit-telemetry
+  profiles:
+    group:
+      local: dev
+  threads:
+    virtual:
+      enabled: true
+
+  # Datasource is supplied per environment: SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD on AWS,
+  # application-local.yml locally, and Testcontainers @ServiceConnection in integration tests.
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI}
+
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:eu-central-1}
+
+hit:
+  ingestion:
+    bucket: ${HIT_IMPORTS_BUCKET:hit-telemetry-imports}
+    key-prefix: imports/
+    queue: ${HIT_IMPORT_QUEUE:hit-telemetry-import-queue}
+    upload-url-ttl: 10m
+    max-file-size: 10MB
+    max-receive-count: 3

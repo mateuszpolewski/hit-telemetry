@@ -1,0 +1,9 @@
+aws_region  = "eu-central-1"
+environment = "dev"
+
+vpc_id             = "vpc-0123456789abcdef0"
+private_subnet_ids = ["subnet-0aaaaaaaaaaaaaaaa", "subnet-0bbbbbbbbbbbbbbbb"]
+
+db_allowed_security_group_ids = ["sg-0cccccccccccccccc"]
+
+frontend_allowed_origins = ["https://app.example.com"]
