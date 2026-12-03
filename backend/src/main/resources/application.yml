@@ -34,6 +34,10 @@ spring:
     aws:
       region:
         static: ${AWS_REGION:eu-central-1}
+      sqs:
+        # Queues are provisioned by Terraform. A missing queue (wrong name, region or permissions)
+        # must stop startup instead of being created empty and polled forever.
+        queue-not-found-strategy: fail
 
 hit:
   ingestion:
