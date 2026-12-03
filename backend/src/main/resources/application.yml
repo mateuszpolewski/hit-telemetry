@@ -1,9 +1,6 @@
 spring:
   application:
     name: hit-telemetry
-  profiles:
-    group:
-      local: dev
   threads:
     virtual:
       enabled: true

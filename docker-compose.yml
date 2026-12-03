@@ -36,5 +36,25 @@ services:
       timeout: 5s
       retries: 20
 
+  # Local OpenID Connect provider standing in for Amazon Cognito. Realm, web client and the
+  # local test user are imported from ./keycloak on start; admin console: http://localhost:8180 (admin/admin).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: hit-telemetry-keycloak
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8180"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   postgres-data:

@@ -1,5 +1,5 @@
-# Local development against docker-compose (PostgreSQL 17 + LocalStack).
-# Activating "local" also activates the "dev" security profile (see spring.profiles.group).
+# Local development against docker-compose (PostgreSQL 17, LocalStack, Keycloak).
+# Requests need a Keycloak-issued Bearer token. Add the "dev" profile to also accept token-less requests.
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/hit_telemetry
@@ -10,7 +10,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          # Resolved lazily; only consulted when a real Bearer token is sent.
+          # The docker-compose Keycloak realm. Resolved lazily, on the first Bearer token.
           issuer-uri: ${JWT_ISSUER_URI:http://localhost:8180/realms/hit-telemetry}
 
   cloud:
