@@ -7,3 +7,6 @@ private_subnet_ids = ["subnet-0aaaaaaaaaaaaaaaa", "subnet-0bbbbbbbbbbbbbbbb"]
 db_allowed_security_group_ids = ["sg-0cccccccccccccccc"]
 
 frontend_allowed_origins = ["https://app.example.com"]
+
+# Must be globally unique across all AWS accounts.
+cognito_domain_prefix = "hit-telemetry-yourname"

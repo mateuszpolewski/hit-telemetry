@@ -47,3 +47,17 @@ output "worker_role_arn" {
   description = "IAM role for the SQS import worker."
   value       = aws_iam_role.worker.arn
 }
+
+output "jwt_issuer_uri" {
+  description = "Token issuer for the backend's JWT_ISSUER_URI."
+  value       = "https://${aws_cognito_user_pool.main.endpoint}"
+}
+
+output "frontend_auth_config" {
+  description = "The \"auth\" entry of the deployed frontend's config.json."
+  value = {
+    authority  = "https://${aws_cognito_user_pool.main.endpoint}"
+    clientId   = aws_cognito_user_pool_client.web.id
+    signOutUrl = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.aws_region}.amazoncognito.com/logout"
+  }
+}

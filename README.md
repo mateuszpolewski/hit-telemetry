@@ -54,6 +54,10 @@ Failed messages are retried by SQS; after 3 attempts they move to a dead-letter 
   is dead-lettered, so a failing import ends in a visible state instead of hanging in `PROCESSING`.
 - **Uploads bypass the API.** Browsers upload straight to a private bucket using short-lived pre-signed
   URLs; the API's IAM role can only `PutObject` under `imports/`, the worker's only `GetObject`.
+- **Provider-agnostic sign-in.** The Angular app uses the OpenID Connect authorization code flow with
+  PKCE and reads its provider from a runtime `config.json`, so the same build signs in against Keycloak
+  locally and Amazon Cognito on AWS. The backend validates the JWT and uses its `sub` claim as the
+  tenant id. Tokens go only to the app's own API, never to the pre-signed S3 uploads.
 - **Modular monolith.** `ingestion` and `analytics` are separate modules that communicate through a
   small public interface (`WorkoutSetImporter`) — no JPA entities cross the boundary.
 - **Modern Java.** Records for DTOs and value objects, a `sealed` `ImportStatus` state machine with
@@ -67,9 +71,9 @@ Failed messages are retried by SQS; after 3 attempts they move to a dead-letter 
 | Messaging & storage | Spring Cloud AWS 4.2 (S3, SQS), PostgreSQL 17 |
 | CSV | OpenCSV |
 | Testing | JUnit 5, AssertJ, Mockito, Testcontainers (PostgreSQL + LocalStack), Awaitility |
-| Local AWS | LocalStack 4.14 via Docker Compose |
-| Infrastructure | Terraform (AWS provider 6): S3, SQS + DLQ, RDS PostgreSQL, IAM |
-| Frontend | Angular 22 — standalone, zoneless, signals, `httpResource`; Vitest |
+| Local AWS | LocalStack 4.14 and Keycloak 26 via Docker Compose |
+| Infrastructure | Terraform (AWS provider 6): S3, SQS + DLQ, RDS PostgreSQL, IAM, Cognito |
+| Frontend | Angular 22 — standalone, zoneless, signals, `httpResource`, Signal Forms; oidc-client-ts; Vitest |
 
 ## Repository layout
 
@@ -77,6 +81,7 @@ Failed messages are retried by SQS; after 3 attempts they move to a dead-letter 
 backend/      Spring Boot application (modules: shared, ingestion, analytics)
 frontend/     Angular single-page app
 infra/        Terraform for AWS (eu-central-1 by default)
+keycloak/     Local sign-in realm: web client and test user, imported on start
 localstack/   Init script that provisions S3, SQS, DLQ and event wiring locally
 samples/      Example CSV for trying an import
 ```
@@ -86,7 +91,7 @@ samples/      Example CSV for trying an import
 **Prerequisites:** Java 25, Node 22+ and Docker. Maven is provided by the wrapper (`./mvnw`).
 
 ```bash
-# 1. Start PostgreSQL 17 and LocalStack (S3 + SQS are provisioned automatically)
+# 1. Start PostgreSQL 17, LocalStack (S3 + SQS are provisioned automatically) and Keycloak
 docker compose up -d --wait
 
 # 2. Run the backend with the local profile (Flyway migrates the database on startup)
@@ -99,16 +104,28 @@ npm ci
 npm start      # http://localhost:4200
 ```
 
-Open http://localhost:4200/imports and drop `samples/hit-history-sample.csv` onto the import screen. The
+Open http://localhost:4200/imports and sign in as **athlete / athlete**, the local test user from
+`keycloak/hit-telemetry-realm.json` (Keycloak's admin console is at http://localhost:8180, admin / admin).
+Then drop `samples/hit-history-sample.csv` onto the import screen. The
 browser uploads the file straight to S3 (LocalStack) and the job list refreshes itself until the worker
 finishes. The **Progress** screen then shows each exercise's e1RM, working weight and time under tension
 over time, with personal records marked and plateaus called out. Select any point, bar or table row to
 open that session and edit its time under tension or post-workout notes.
 
-The `local` profile enables **dev authentication**: requests without a Bearer token are treated as a
-fixed dev user, or as the user given in an `X-Dev-User-Id: <uuid>` header. No identity provider is needed.
+### Without signing in
+
+For quick API work, add the `dev` profile. The backend then also accepts requests without a token,
+treating them as the local test user, or as the user in an `X-Dev-User-Id: <uuid>` header. To skip the
+login in the browser as well, set `"auth": null` in `frontend/public/config.json`. Never enable `dev` in
+a deployed environment: anyone could then choose which user they are.
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local,dev
+```
 
 ### Try an import
+
+With the backend running under `local,dev`:
 
 ```bash
 # Create an import job — the response contains a pre-signed uploadUrl and the job id
@@ -173,7 +190,7 @@ cd backend
 ./mvnw verify   # + integration tests against real PostgreSQL and LocalStack containers (needs Docker)
 
 cd ../frontend
-npm test -- --watch=false   # component and API-client tests (Vitest)
+npm test -- --watch=false   # component, API-client and auth tests (Vitest)
 ```
 
 Integration tests never mock AWS: they run the full flow — REST call, pre-signed upload to S3, S3 event,
@@ -183,8 +200,9 @@ SQS delivery, worker, database — against Testcontainers.
 
 The `infra/` directory defines the production architecture: a private S3 bucket (CORS, encryption,
 30-day expiry of raw uploads), SQS with a dead-letter queue, encrypted RDS PostgreSQL in private
-subnets with a Secrets Manager–managed password, and separate least-privilege IAM roles for the API
-and the worker.
+subnets with a Secrets Manager–managed password, separate least-privilege IAM roles for the API
+and the worker, and a Cognito user pool for sign-in (Lite tier, admin-created accounts only, so a
+personal deployment stays in Cognito's free tier).
 
 ```bash
 cd infra
@@ -195,6 +213,10 @@ terraform plan
 
 > `terraform apply` creates billable resources (notably RDS). Review the plan first.
 
+After applying, point the backend's `JWT_ISSUER_URI` at the `jwt_issuer_uri` output, put the
+`frontend_auth_config` output into the deployed frontend's `config.json`, and create your account with
+`aws cognito-idp admin-create-user`.
+
 ## Roadmap
 
 - [x] Local infrastructure (Docker Compose + LocalStack) and Terraform for AWS
@@ -203,6 +225,7 @@ terraform plan
 - [x] Angular import screen: direct-to-S3 upload with progress, self-refreshing job tracker
 - [x] Angular progress dashboard: e1RM / weight / TUT charts, PR markers, plateau alerts, table view
 - [x] Session detail drawer: edit TUT and post-workout notes
+- [x] Sign-in: OpenID Connect with PKCE, Keycloak locally and Cognito on AWS
 
 ## License
 

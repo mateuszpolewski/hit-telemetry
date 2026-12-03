@@ -120,3 +120,14 @@ variable "workload_principal_services" {
   type        = list(string)
   default     = ["ecs-tasks.amazonaws.com"]
 }
+
+variable "cognito_domain_prefix" {
+  description = "Globally unique prefix of the Cognito hosted sign-in domain (<prefix>.auth.<region>.amazoncognito.com)."
+  type        = string
+  default     = "hit-telemetry"
+
+  validation {
+    condition     = can(regex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", var.cognito_domain_prefix)) && !strcontains(var.cognito_domain_prefix, "aws") && !strcontains(var.cognito_domain_prefix, "cognito")
+    error_message = "Use lowercase letters, digits and hyphens, and avoid the reserved words \"aws\" and \"cognito\"."
+  }
+}
