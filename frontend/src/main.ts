@@ -1,6 +1,8 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { createAppConfig } from './app/app.config';
+import { loadRuntimeConfig } from './app/core/runtime-config';
 
-bootstrapApplication(App, appConfig)
+loadRuntimeConfig()
+  .then((runtimeConfig) => bootstrapApplication(App, createAppConfig(runtimeConfig)))
   .catch((err) => console.error(err));

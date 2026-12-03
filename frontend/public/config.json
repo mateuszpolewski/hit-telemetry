@@ -1,0 +1,6 @@
+{
+  "auth": {
+    "authority": "http://localhost:8180/realms/hit-telemetry",
+    "clientId": "hit-telemetry-web"
+  }
+}

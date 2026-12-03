@@ -4,6 +4,12 @@
     <a routerLink="/progress" routerLinkActive="active" ariaCurrentWhenActive="page">Progress</a>
     <a routerLink="/imports" routerLinkActive="active" ariaCurrentWhenActive="page">Imports</a>
   </nav>
+  @if (auth.signedIn()) {
+    <div class="account">
+      <span class="muted">{{ auth.displayName() }}</span>
+      <button type="button" (click)="auth.signOut()">Sign out</button>
+    </div>
+  }
 </header>
 
 <main>
