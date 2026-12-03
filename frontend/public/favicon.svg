@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>HIT Telemetry</title>
+  <rect width="32" height="32" rx="7" fill="#257de0"/>
+  <g fill="#fff">
+    <rect x="12" y="14.5" width="8" height="3" rx="1"/>
+    <rect x="10" y="9.5" width="2.75" height="13" rx="1.1"/>
+    <rect x="19.25" y="9.5" width="2.75" height="13" rx="1.1"/>
+    <rect x="7" y="11" width="2.25" height="10" rx="1"/>
+    <rect x="22.75" y="11" width="2.25" height="10" rx="1"/>
+    <rect x="4.5" y="12.5" width="1.75" height="7" rx="0.85"/>
+    <rect x="25.75" y="12.5" width="1.75" height="7" rx="0.85"/>
+  </g>
+</svg>
