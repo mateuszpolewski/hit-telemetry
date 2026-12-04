@@ -1,12 +1,15 @@
 <header class="topbar">
-  <a class="brand" routerLink="/">HIT Telemetry</a>
+  <a class="brand" routerLink="/" aria-label="HIT Telemetry">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span aria-hidden="true">HIT<span class="brand-rest"><span class="brand-slash">/</span>Telemetry</span></span>
+  </a>
   <nav aria-label="Main">
     <a routerLink="/progress" routerLinkActive="active" ariaCurrentWhenActive="page">Progress</a>
     <a routerLink="/imports" routerLinkActive="active" ariaCurrentWhenActive="page">Imports</a>
   </nav>
   @if (auth.signedIn()) {
     <div class="account">
-      <span class="muted">{{ auth.displayName() }}</span>
+      <span class="user mono">{{ auth.displayName() }}</span>
       <button type="button" (click)="auth.signOut()">Sign out</button>
     </div>
   }

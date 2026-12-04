@@ -17,7 +17,7 @@
   <div class="layout">
     <nav class="exercise-list" aria-label="Exercises">
       @for (group of exerciseGroups(); track group.heading) {
-        <h2 class="list-heading">{{ group.heading }}</h2>
+        <h2 class="list-heading label">{{ group.heading }}</h2>
         <ul>
           @for (exercise of group.exercises; track exercise.id) {
             <li>
@@ -89,7 +89,7 @@
 
         <dl class="stats">
           <div class="stat">
-            <dt>Best e1RM</dt>
+            <dt class="label">Best e1RM</dt>
             <dd class="stat-value">
               @if (exercise.bestE1rmKg !== null) {
                 {{ exercise.bestE1rmKg | number: '1.0-1' }} <span class="unit">kg</span>
@@ -102,7 +102,7 @@
             </dd>
           </div>
           <div class="stat">
-            <dt>Latest e1RM</dt>
+            <dt class="label">Latest e1RM</dt>
             <dd class="stat-value">
               @if (s.latest !== null) {
                 {{ s.latest | number: '1.0-1' }} <span class="unit">kg</span>
@@ -119,7 +119,7 @@
             }
           </div>
           <div class="stat">
-            <dt>Sessions</dt>
+            <dt class="label">Sessions</dt>
             <dd class="stat-value">{{ s.sessionCount }}</dd>
             <dd class="stat-note">Last on {{ s.lastDate | date: 'mediumDate' }}</dd>
           </div>

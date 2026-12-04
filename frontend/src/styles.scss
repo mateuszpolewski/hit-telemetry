@@ -1,37 +1,44 @@
+/*
+ * Instrument-panel theme: graphite surfaces, hairline borders, one lime signal colour, and monospace
+ * figures for every number so readouts line up like a data logger. Dark is the primary design; light
+ * mode uses its own steps from the same palette rather than an automatic inversion.
+ */
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f6f7f9, #0f1115);
-  --surface: light-dark(#ffffff, #171a21);
-  --surface-raised: light-dark(#eef2ff, #1e2230);
-  --text: light-dark(#14171f, #e6e8ee);
-  --text-muted: light-dark(#5b6272, #9aa1b2);
-  --border: light-dark(#e1e4ea, #262b36);
-  --border-strong: light-dark(#c3c8d3, #3a4150);
-  --accent: light-dark(#4338ca, #8b8cf8);
+  --bg: light-dark(#f3f4f1, #0a0c0b);
+  --surface: light-dark(#ffffff, #111413);
+  --surface-raised: light-dark(#eceee9, #181c1a);
+  --text: light-dark(#0e110f, #e7ebe8);
+  --text-muted: light-dark(#5d655f, #8b948f);
+  --border: light-dark(#e0e3dd, #1f2422);
+  --border-strong: light-dark(#c4c9c1, #313733);
 
-  --neutral-bg: light-dark(#eceef2, #262b36);
-  --neutral-fg: light-dark(#3d4452, #c4c9d4);
-  --info-bg: light-dark(#e0e7ff, #232a4d);
-  --info-fg: light-dark(#3730a3, #a5b4fc);
-  --success-bg: light-dark(#dcfce7, #14301f);
-  --success-fg: light-dark(#166534, #86efac);
-  --danger-bg: light-dark(#fee2e2, #3b1618);
-  --danger-fg: light-dark(#b91c1c, #fca5a5);
-  --warning-bg: light-dark(#fef3c7, #3a2a08);
-  --warning-fg: light-dark(#92400e, #fcd34d);
+  /* Signal colour for interaction and highlights; --accent-ink is text placed on it. */
+  --accent: light-dark(#467100, #c4f03a);
+  --accent-ink: light-dark(#ffffff, #0a0c0b);
 
-  /* Charts: series slot 1, validated against --surface in both modes. */
-  --series-1: light-dark(#257de0, #338ced);
-  --grid: light-dark(#e7e7e7, #262b36);
-  --axis: light-dark(#c2c2c2, #4a5160);
+  /* Status inks: always paired with an icon and a label, never colour alone. */
+  --good: light-dark(#3d7a00, #a8dc2c);
+  --warning: light-dark(#9a5b00, #f2b441);
+  --danger: light-dark(#c0362c, #ff7468);
+  --neutral: light-dark(#7a827c, #6c7570);
 
-  --radius: 0.75rem;
+  /* Charts: series slot 1, validated against --surface in both modes (dataviz validator). */
+  --series-1: light-dark(#4f7d00, #7ea812);
+  --grid: light-dark(#eceee9, #1a1e1c);
+  --axis: light-dark(#c4c9c1, #343a37);
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 4px;
+  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  font-family: var(--font-sans);
+  font-size: 15px;
   line-height: 1.5;
   background: var(--bg);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -47,15 +54,18 @@ body {
 h1,
 h2 {
   margin: 0 0 0.25rem;
-  line-height: 1.2;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 h1 {
   font-size: 1.75rem;
+  font-weight: 600;
 }
 
 h2 {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 p {
@@ -64,6 +74,21 @@ p {
 
 .muted {
   color: var(--text-muted);
+}
+
+/* Small uppercase monospace caption used for section labels, column heads and readout names. */
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .visually-hidden {
@@ -77,20 +102,54 @@ p {
 
 button {
   font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  transition: border-color 120ms, background-color 120ms;
 
   &:hover {
-    border-color: var(--accent);
+    border-color: var(--text-muted);
+    background: var(--surface-raised);
   }
 
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+/* A link styled as a button. */
+.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+/* Primary action: the one place the signal colour fills a surface. */
+.primary,
+.button {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+
+  &:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    filter: brightness(1.08);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: none;
   }
 }
 
@@ -100,9 +159,11 @@ button {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--danger-bg);
-  color: var(--danger-fg);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
 }
 
 table {
@@ -112,26 +173,36 @@ table {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 
   th,
   td {
-    padding: 0.625rem 0.875rem;
+    padding: 0.5625rem 0.875rem;
     text-align: left;
     vertical-align: top;
     border-bottom: 1px solid var(--border);
   }
 
   th {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    background: var(--surface-raised);
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
   }
 
   tbody tr:last-child td {
     border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: var(--surface-raised);
   }
 }
 
