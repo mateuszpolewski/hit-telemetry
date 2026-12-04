@@ -5,6 +5,7 @@ const LABELS: Record<TrendStatus, string> = {
   PROGRESSING: 'Progressing',
   PLATEAU: 'Plateau',
   INSUFFICIENT_DATA: 'Not enough data',
+  INACTIVE: 'Inactive',
 };
 
 /** Trend state as icon + label, never colour alone. */
@@ -18,6 +19,9 @@ const LABELS: Record<TrendStatus, string> = {
         }
         @case ('PLATEAU') {
           <path d="M3 8 H13 M3 4.5 H13 M3 11.5 H13" />
+        }
+        @case ('INACTIVE') {
+          <path d="M5.5 4 V12 M10.5 4 V12" />
         }
         @default {
           <path d="M4 8 H12" />

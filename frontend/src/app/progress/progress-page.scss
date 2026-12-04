@@ -17,6 +17,10 @@
   margin-bottom: 0.5rem;
 }
 
+.list-heading ~ .list-heading {
+  margin-top: 1.5rem;
+}
+
 .exercise-list ul {
   display: grid;
   gap: 0.25rem;
@@ -83,14 +87,22 @@
   }
 }
 
-.plateau {
+.notice {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  background: var(--warning-bg);
-  color: var(--warning-fg);
+
+  &.plateau {
+    background: var(--warning-bg);
+    color: var(--warning-fg);
+  }
+
+  &.inactive {
+    background: var(--neutral-bg);
+    color: var(--neutral-fg);
+  }
 
   svg {
     flex: none;
