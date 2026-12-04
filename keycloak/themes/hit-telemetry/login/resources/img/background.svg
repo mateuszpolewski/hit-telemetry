@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="minor" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#0e1a1a" stroke-width="1"/>
+    </pattern>
+    <pattern id="major" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#minor)"/>
+      <path d="M100 0H0V100" fill="none" stroke="#152626" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#2ee6c8" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2ee6c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="75%">
+      <stop offset="0.55" stop-color="#050b0b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#050b0b" stop-opacity="0.9"/>
+    </radialGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2ee6c8" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#2ee6c8" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="bloom" x="-5%" y="-20%" width="110%" height="140%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="900" fill="#050b0b"/>
+  <rect width="1600" height="900" fill="url(#major)"/>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <!-- A rising e1RM trace with a plateau and a breakout, like the progression chart. -->
+  <path d="M0 760 L120 742 L220 730 L300 700 L400 688 L470 650 L560 640 L640 600 L720 596 L800 594 L880 597 L960 592 L1040 540 L1120 520 L1200 470 L1290 455 L1380 410 L1480 390 L1600 340 V900 H0Z" fill="url(#area)"/>
+  <path d="M0 760 L120 742 L220 730 L300 700 L400 688 L470 650 L560 640 L640 600 L720 596 L800 594 L880 597 L960 592 L1040 540 L1120 520 L1200 470 L1290 455 L1380 410 L1480 390 L1600 340" fill="none" stroke="#2ee6c8" stroke-width="6" stroke-opacity="0.35" filter="url(#bloom)"/>
+  <path d="M0 760 L120 742 L220 730 L300 700 L400 688 L470 650 L560 640 L640 600 L720 596 L800 594 L880 597 L960 592 L1040 540 L1120 520 L1200 470 L1290 455 L1380 410 L1480 390 L1600 340" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.75" stroke-linejoin="round"/>
+  <g fill="#050b0b" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.8">
+    <circle cx="300" cy="700" r="4"/><circle cx="640" cy="600" r="4"/><circle cx="1040" cy="540" r="4"/><circle cx="1380" cy="410" r="4"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

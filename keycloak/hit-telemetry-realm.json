@@ -1,6 +1,7 @@
 {
   "realm": "hit-telemetry",
   "displayName": "HIT Telemetry (local)",
+  "loginTheme": "hit-telemetry",
   "enabled": true,
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
