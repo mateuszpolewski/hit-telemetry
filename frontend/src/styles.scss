@@ -1,33 +1,35 @@
 /*
- * Instrument-panel theme: graphite surfaces, hairline borders, one lime signal colour, and monospace
- * figures for every number so readouts line up like a data logger. Dark is the primary design; light
- * mode uses its own steps from the same palette rather than an automatic inversion.
+ * Instrument-panel theme: cool slate surfaces, hairline borders, one phosphor-teal signal colour like an
+ * oscilloscope trace, and monospace figures so readouts line up like a data logger. Light and dark mode
+ * each use their own validated steps rather than an automatic inversion.
  */
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f3f4f1, #0a0c0b);
-  --surface: light-dark(#ffffff, #111413);
-  --surface-raised: light-dark(#eceee9, #181c1a);
-  --text: light-dark(#0e110f, #e7ebe8);
-  --text-muted: light-dark(#5d655f, #8b948f);
-  --border: light-dark(#e0e3dd, #1f2422);
-  --border-strong: light-dark(#c4c9c1, #313733);
+  --bg: light-dark(#dfe6e5, #050b0b);
+  --surface: light-dark(#edf2f1, #0b1414);
+  --surface-raised: light-dark(#d4dddc, #111d1d);
+  --text: light-dark(#0c1514, #e1eeec);
+  --text-muted: light-dark(#52605e, #84a09c);
+  --border: light-dark(#c9d3d2, #172424);
+  --border-strong: light-dark(#a9b7b5, #263736);
 
-  /* Signal colour for interaction and highlights; --accent-ink is text placed on it. */
-  --accent: light-dark(#467100, #c4f03a);
-  --accent-ink: light-dark(#ffffff, #0a0c0b);
+  /* Signal colour for fills, marks and highlights; --accent-ink is text placed on it and
+     --accent-text is the accent used as text, darkened in light mode to keep link text legible. */
+  --accent: light-dark(#00796e, #2ee6c8);
+  --accent-ink: light-dark(#ffffff, #050b0b);
+  --accent-text: light-dark(#00695f, #2ee6c8);
 
   /* Status inks: always paired with an icon and a label, never colour alone. */
-  --good: light-dark(#3d7a00, #a8dc2c);
-  --warning: light-dark(#9a5b00, #f2b441);
-  --danger: light-dark(#c0362c, #ff7468);
-  --neutral: light-dark(#7a827c, #6c7570);
+  --good: light-dark(#376e1a, #a8dc2c);
+  --warning: light-dark(#8f5400, #f2c14e);
+  --danger: light-dark(#c0262d, #ff6b6b);
+  --neutral: light-dark(#6f7f7c, #5f7572);
 
   /* Charts: series slot 1, validated against --surface in both modes (dataviz validator). */
-  --series-1: light-dark(#4f7d00, #7ea812);
-  --grid: light-dark(#eceee9, #1a1e1c);
-  --axis: light-dark(#c4c9c1, #343a37);
+  --series-1: light-dark(#00897b, #1aae97);
+  --grid: light-dark(#d8e0df, #122020);
+  --axis: light-dark(#a9b7b5, #2b3d3c);
 
   --radius: 4px;
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
