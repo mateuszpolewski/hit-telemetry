@@ -47,6 +47,17 @@ describe('TrendChart', () => {
     expect(element.querySelector('figcaption')?.textContent).toContain('Personal record');
   });
 
+  it('leaves room for a long end label inside the chart', async () => {
+    await render({ points: [...POINTS, { date: '2026-03-31', value: 1234.5, marked: false }] });
+
+    const label = element.querySelector('.end-label')!;
+    const width = Number(element.querySelector('svg')!.getAttribute('width'));
+    const labelText = label.textContent!.trim();
+    expect(labelText).toBe('1,234.5 kg');
+    // 7px per character comfortably covers 12px semibold tabular digits.
+    expect(Number(label.getAttribute('x')) + labelText.length * 7).toBeLessThanOrEqual(width);
+  });
+
   function xTickLabels(): string[] {
     return [...element.querySelectorAll('text.tick[text-anchor=middle]')].map((t) => t.textContent!.trim());
   }

@@ -10,6 +10,7 @@ import {
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { axisLabelIndexes, linearScale, niceTicks, segments } from './chart-scales';
 
@@ -21,7 +22,10 @@ export interface ChartPoint {
 }
 
 const HEIGHT = 200;
-const MARGIN = { top: 16, right: 64, bottom: 28, left: 48 };
+const MARGIN = { top: 16, right: 24, bottom: 28, left: 48 };
+/** Generous width of one 12px semibold tabular character, to reserve room for the end label. */
+const END_LABEL_CHAR_WIDTH = 7.5;
+const END_LABEL_GAP = 10;
 const BAR_MAX = 24;
 const BAR_GAP = 2;
 /** Room for one date label ("Mar 2025") plus breathing space. */
@@ -64,6 +68,8 @@ export class TrendChart {
   });
   private readonly fullDateFormat = new Intl.DateTimeFormat(this.locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
+  private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+
   protected readonly height = HEIGHT;
   protected readonly width = signal(640);
   protected readonly engaged = signal(false);
@@ -72,7 +78,9 @@ export class TrendChart {
     const points = this.points();
     const width = this.width();
     const column = this.kind() === 'column';
-    const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: HEIGHT - MARGIN.bottom };
+    const endLabel = this.endLabel();
+    const right = endLabel ? Math.max(MARGIN.right, END_LABEL_GAP + endLabel.length * END_LABEL_CHAR_WIDTH) : MARGIN.right;
+    const plot = { left: MARGIN.left, right: width - right, top: MARGIN.top, bottom: HEIGHT - MARGIN.bottom };
 
     const values = points.flatMap((p) => (p.value === null ? [] : [p.value]));
     const ticks = values.length > 0 ? niceTicks(column ? 0 : Math.min(...values), Math.max(...values)) : [];
@@ -132,23 +140,23 @@ export class TrendChart {
     return this.points().flatMap((p, i) => (p.marked && ys[i] !== null ? [{ x: xs[i], y: ys[i]! }] : []));
   });
 
+  /** Text of the end label, known before layout so the plot can leave room for it. */
+  private readonly endLabel = computed(() => {
+    const points = this.points();
+    const i = lastIndexWhere(points, (p) => p.value !== null);
+    return i < 0 ? null : `${this.valueFormat.format(points[i].value!)} ${this.unit()}`;
+  });
+
   /** The last value is labelled directly; everything else is on the axis, tooltip and table. */
   protected readonly endpoint = computed(() => {
-    const points = this.points();
-    const { xs, ys } = this.geometry();
-    for (let i = points.length - 1; i >= 0; i--) {
-      const yValue = ys[i];
-      if (yValue !== null) {
-        const offset = this.kind() === 'column' ? this.geometry().barWidth / 2 + 6 : 10;
-        return {
-          x: xs[i],
-          labelX: xs[i] + offset,
-          y: yValue,
-          label: `${this.valueFormat.format(points[i].value!)} ${this.unit()}`,
-        };
-      }
+    const label = this.endLabel();
+    const { xs, ys, barWidth } = this.geometry();
+    const i = lastIndexWhere(ys, (y) => y !== null);
+    if (label === null || i < 0) {
+      return null;
     }
-    return null;
+    const offset = this.kind() === 'column' ? barWidth / 2 + 6 : END_LABEL_GAP;
+    return { x: xs[i], labelX: xs[i] + offset, y: ys[i]!, label };
   });
 
   protected readonly active = computed(() => {
@@ -175,13 +183,13 @@ export class TrendChart {
   });
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const observer = new ResizeObserver(([entry]) =>
         this.width.set(Math.max(280, Math.round(entry.contentRect.width))),
       );
-      observer.observe(host.nativeElement);
+      // The frame, not the host: the host's width includes the card padding the SVG sits inside.
+      observer.observe(this.frame().nativeElement);
       destroyRef.onDestroy(() => observer.disconnect());
     });
   }
@@ -237,4 +245,13 @@ export class TrendChart {
       this.pick.emit(this.activeIndex()!);
     }
   }
+}
+
+function lastIndexWhere<T>(items: T[], test: (item: T) => boolean): number {
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (test(items[i])) {
+      return i;
+    }
+  }
+  return -1;
 }
