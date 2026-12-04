@@ -23,8 +23,11 @@ export interface SessionPoint {
   weightKg: number;
   reps: number;
   tutSeconds: number | null;
+  /** Null when the session was logged but not performed. */
   e1rmKg: number | null;
   personalRecord: boolean;
+  /** False when the athlete marked the exercise's sets in this session as not actually done. */
+  performed: boolean;
 }
 
 export interface ExerciseProgression {

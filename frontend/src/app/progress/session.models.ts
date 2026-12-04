@@ -9,6 +9,8 @@ export interface SetDetail {
   reachedFailure: boolean;
   setOrder: number;
   notes: string | null;
+  /** False when the set was logged (e.g. copied forward) but not actually done. */
+  performed: boolean;
 }
 
 export interface SessionDetail {
@@ -28,4 +30,8 @@ export function sessionUrl(sessionId: string): string {
 
 export function setUrl(setId: string): string {
   return `/api/sets/${encodeURIComponent(setId)}`;
+}
+
+export function performedUrl(setId: string): string {
+  return `${setUrl(setId)}/performed`;
 }

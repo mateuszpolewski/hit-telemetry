@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SessionDrawer } from './session-drawer';
-import { SessionDetail, sessionUrl, setUrl } from './session.models';
+import { performedUrl, SessionDetail, sessionUrl, setUrl } from './session.models';
 
 const SESSION: SessionDetail = {
   id: 'session-1',
@@ -20,6 +20,7 @@ const SESSION: SessionDetail = {
       reachedFailure: true,
       setOrder: 1,
       notes: null,
+      performed: true,
     },
     {
       id: 'set-leg',
@@ -32,6 +33,7 @@ const SESSION: SessionDetail = {
       reachedFailure: false,
       setOrder: 1,
       notes: 'Seat 5',
+      performed: true,
     },
   ],
 };
@@ -73,7 +75,11 @@ describe('SessionDrawer', () => {
   afterEach(() => http.verify());
 
   function tutInput(index: number): HTMLInputElement {
-    return element.querySelectorAll<HTMLInputElement>('.set input')[index];
+    return element.querySelectorAll<HTMLInputElement>('.set input[type=number]')[index];
+  }
+
+  function performedBox(index: number): HTMLInputElement {
+    return element.querySelectorAll<HTMLInputElement>('.set input[type=checkbox]')[index];
   }
 
   async function type(field: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void> {
@@ -114,6 +120,24 @@ describe('SessionDrawer', () => {
 
     setRequest.flush({});
     notesRequest.flush({});
+
+    await vi.waitFor(() => expect(events).toEqual(['saved', 'closed']));
+  });
+
+  it('marks a set not performed with its own request and strikes it through', async () => {
+    expect(performedBox(0).checked).toBe(true);
+    performedBox(0).click();
+    await fixture.whenStable();
+    expect(element.querySelectorAll('.set')[0].classList).toContain('not-performed');
+
+    saveButton().click();
+    await fixture.whenStable();
+
+    const request = http.expectOne(performedUrl('set-chest'));
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ performed: false });
+    http.expectNone(setUrl('set-chest'));
+    request.flush({});
 
     await vi.waitFor(() => expect(events).toEqual(['saved', 'closed']));
   });
