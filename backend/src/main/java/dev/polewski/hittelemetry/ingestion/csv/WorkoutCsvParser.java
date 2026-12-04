@@ -27,8 +27,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Parses workout-history CSV exports into {@link NewWorkoutSet}s. Columns are matched by
- * case/punctuation-insensitive header aliases, so exports from common tracking apps (Strong, Hevy)
- * and the canonical HIT Telemetry format are all accepted. Any malformed row fails the whole file:
+ * case/punctuation-insensitive header aliases, so exports from common tracking apps (Strong, Hevy,
+ * FitNotes) and the canonical HIT Telemetry format are all accepted. A per-row weight unit column
+ * (FitNotes' {@code Weight Unit}) overrides the unit of the generic weight column. Any malformed row fails the whole file:
  * imports are all-or-nothing.
  */
 public final class WorkoutCsvParser {
@@ -38,6 +39,7 @@ public final class WorkoutCsvParser {
         EXERCISE("exercise", "exercisename", "exercisetitle"),
         WEIGHT_KG("weight", "weightkg"),
         WEIGHT_LBS("weightlbs", "weightlb"),
+        WEIGHT_UNIT("weightunit", "unit"),
         REPS("reps", "repetitions"),
         TUT_SECONDS("tut", "tutseconds", "timeundertension", "seconds", "durationseconds"),
         REACHED_FAILURE("failure", "reachedfailure", "tofailure"),
@@ -172,6 +174,9 @@ public final class WorkoutCsvParser {
         BigDecimal weight;
         if (kg != null) {
             weight = row.decimal(Column.WEIGHT_KG, kg);
+            if (isPounds(row)) {
+                weight = weight.multiply(KG_PER_LB);
+            }
         } else if (lbs != null) {
             weight = row.decimal(Column.WEIGHT_LBS, lbs).multiply(KG_PER_LB);
         } else {
@@ -182,6 +187,18 @@ public final class WorkoutCsvParser {
             throw row.error("weight must be between 0 and %s kg".formatted(MAX_WEIGHT_KG));
         }
         return weight;
+    }
+
+    private static boolean isPounds(Row row) {
+        var unit = row.get(Column.WEIGHT_UNIT);
+        if (unit == null) {
+            return false;
+        }
+        return switch (unit.toLowerCase(Locale.ROOT)) {
+            case "kg", "kgs", "kilogram", "kilograms" -> false;
+            case "lb", "lbs", "pound", "pounds" -> true;
+            default -> throw row.error("weight unit must be kg or lbs, got '%s'".formatted(unit));
+        };
     }
 
     private static boolean parseFailure(Row row) {

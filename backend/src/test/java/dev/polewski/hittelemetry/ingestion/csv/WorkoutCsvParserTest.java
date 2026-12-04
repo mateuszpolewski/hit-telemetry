@@ -87,6 +87,32 @@ class WorkoutCsvParserTest {
     }
 
     @Test
+    void parsesFitNotesExportHonouringPerRowWeightUnit() {
+        var log = parse("""
+                Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time
+                2026-03-14,Leg Press,Legs,140.0,kgs,8,,,
+                2026-03-14,Rack Pull,Back,300.0,lbs,6,,,
+                2026-03-14,Crunch,Abs,0.0,kgs,12,,,
+                """);
+
+        assertThat(log.totalRows()).isEqualTo(3);
+        assertThat(log.sets()).extracting(NewWorkoutSet::weightKg)
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("140"), new BigDecimal("136.08"), BigDecimal.ZERO);
+        assertThat(log.sets()).extracting(NewWorkoutSet::tutSeconds).containsOnlyNulls();
+    }
+
+    @Test
+    void rejectsUnknownWeightUnit() {
+        assertThatThrownBy(() -> parse("""
+                Date,Exercise,Weight,Weight Unit,Reps
+                2026-03-14,Leg Press,140,stone,8
+                """))
+                .isInstanceOf(CsvImportException.class)
+                .hasMessage("Line 2: weight unit must be kg or lbs, got 'stone'");
+    }
+
+    @Test
     void numbersSetsPerExerciseAndDayInFileOrder() {
         var log = parse("""
                 date,exercise,weight_kg,reps
