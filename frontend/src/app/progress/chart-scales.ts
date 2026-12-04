@@ -51,22 +51,24 @@ export function segments<T>(items: T[], present: (item: T) => boolean): T[][] {
 }
 
 /**
- * At most `max` indexes from 0..length-1 at a fixed step, always ending on the last index. The final
- * regular index gives way to the last one when they would sit closer than half a step.
+ * Indexes of points to label on a time axis: left to right, each at least `minGap` pixels from the previous
+ * one and with a different label, always ending on the last point. Spacing by position rather than by index
+ * keeps labels apart when sessions are unevenly spread in time.
  */
-export function spreadIndexes(length: number, max: number): number[] {
-  if (length <= max) {
-    return Array.from({ length }, (_, i) => i);
-  }
-  const last = length - 1;
-  const step = Math.ceil(last / (max - 1));
+export function axisLabelIndexes(xs: number[], labels: string[], minGap: number): number[] {
+  const fits = (from: number, to: number) => xs[to] - xs[from] >= minGap && labels[to] !== labels[from];
   const indexes: number[] = [];
-  for (let i = 0; i < last; i += step) {
-    indexes.push(i);
+  const last = xs.length - 1;
+  for (let i = 0; i < last; i++) {
+    if (indexes.length === 0 || fits(indexes.at(-1)!, i)) {
+      indexes.push(i);
+    }
   }
-  if (indexes.length > 1 && last - indexes.at(-1)! < step / 2) {
+  while (indexes.length > 0 && !fits(indexes.at(-1)!, last)) {
     indexes.pop();
   }
-  indexes.push(last);
+  if (last >= 0) {
+    indexes.push(last);
+  }
   return indexes;
 }
