@@ -185,7 +185,7 @@
                   <th scope="col" class="num">Reps</th>
                   <th scope="col" class="num">TUT</th>
                   <th scope="col" class="num">e1RM</th>
-                  <th scope="col">Record</th>
+                  <th scope="col">Note</th>
                 </tr>
               </thead>
               <tbody>
@@ -210,7 +210,15 @@
                         session.e1rmKg === null ? '—' : (session.e1rmKg | number: '1.0-1') + ' kg'
                       }}
                     </td>
-                    <td>{{ session.personalRecord ? 'Personal record' : '' }}</td>
+                    <td>
+                      {{
+                        !session.performed
+                          ? 'Not performed'
+                          : session.personalRecord
+                            ? 'Personal record'
+                            : ''
+                      }}
+                    </td>
                   </tr>
                 }
               </tbody>

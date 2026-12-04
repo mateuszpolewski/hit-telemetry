@@ -19,19 +19,23 @@ import { SessionsApi } from './sessions-api';
 
 interface SessionForm {
   notes: string;
-  sets: { id: string; tutSeconds: number | null }[];
+  sets: { id: string; tutSeconds: number | null; performed: boolean }[];
 }
 
 function toForm(session: SessionDetail | undefined): SessionForm {
   return {
     notes: session?.notes ?? '',
-    sets: (session?.sets ?? []).map((set) => ({ id: set.id, tutSeconds: set.tutSeconds })),
+    sets: (session?.sets ?? []).map((set) => ({
+      id: set.id,
+      tutSeconds: set.tutSeconds,
+      performed: set.performed,
+    })),
   };
 }
 
 /**
- * Modal side drawer for one workout session: every set of the day, an editable TUT per set and the
- * post-workout notes. Opens whenever `sessionId` is set; emits `closed` when dismissed and `saved`
+ * Modal side drawer for one workout session: every set of the day with an editable TUT and a
+ * "performed" flag (for sets logged but not done), and the post-workout notes. Opens whenever `sessionId` is set; emits `closed` when dismissed and `saved`
  * after changes reach the server.
  */
 @Component({
@@ -102,13 +106,22 @@ export class SessionDrawer {
           .filter((set, i) => set.tutSeconds !== session.sets[i].tutSeconds)
           .map((set) => [set.id, set.tutSeconds] as const),
       );
+      const performedBySetId = new Map(
+        value.sets
+          .filter((set, i) => set.performed !== session.sets[i].performed)
+          .map((set) => [set.id, set.performed] as const),
+      );
       const notesChanged = notes !== (session.notes ?? '');
-      if (!notesChanged && tutBySetId.size === 0) {
+      if (!notesChanged && tutBySetId.size === 0 && performedBySetId.size === 0) {
         this.close();
         return undefined;
       }
       try {
-        await this.api.save(session.id, { notes: notesChanged ? notes : undefined, tutBySetId });
+        await this.api.save(session.id, {
+          notes: notesChanged ? notes : undefined,
+          tutBySetId,
+          performedBySetId,
+        });
         this.saved.emit();
         this.close();
       } catch (error) {

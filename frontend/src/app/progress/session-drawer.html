@@ -28,7 +28,7 @@
           <ul class="sets">
             @for (setField of sessionForm.sets; track setField.id().value(); let i = $index) {
               @let set = setAt(i);
-              <li class="set">
+              <li class="set" [class.not-performed]="!setField.performed().value()">
                 <div class="set-summary">
                   <span class="set-name">{{ set.exerciseName }}</span>
                   <span class="muted">
@@ -43,6 +43,10 @@
                   @if (set.notes) {
                     <span class="set-notes">{{ set.notes }}</span>
                   }
+                  <label class="performed">
+                    <input type="checkbox" [formField]="setField.performed" />
+                    Performed
+                  </label>
                 </div>
                 <label class="tut">
                   <span>TUT</span>

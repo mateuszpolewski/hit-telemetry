@@ -71,8 +71,9 @@ export class ProgressPage {
   protected readonly tutPoints = computed(() => this.chartPoints((s) => s.tutSeconds));
   protected readonly hasTut = computed(() => this.tutPoints().some((p) => p.value !== null));
 
+  /** Counts and dates cover performed sessions; the rest stay on the charts as gaps so they can be reopened. */
   protected readonly stats = computed(() => {
-    const sessions = this.shown()?.sessions ?? [];
+    const sessions = (this.shown()?.sessions ?? []).filter((s) => s.performed);
     const rated = sessions.filter((s) => s.e1rmKg !== null);
     const first = rated.at(0);
     const latest = rated.at(-1);
@@ -106,6 +107,10 @@ export class ProgressPage {
     value: (s: SessionPoint) => number | null,
     marked: (s: SessionPoint) => boolean = () => false,
   ): ChartPoint[] {
-    return (this.shown()?.sessions ?? []).map((s) => ({ date: s.date, value: value(s), marked: marked(s) }));
+    return (this.shown()?.sessions ?? []).map((s) => ({
+      date: s.date,
+      value: s.performed ? value(s) : null,
+      marked: marked(s),
+    }));
   }
 }

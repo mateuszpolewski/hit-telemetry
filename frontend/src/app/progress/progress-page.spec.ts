@@ -31,9 +31,9 @@ function progression(summary: ExerciseSummary): ExerciseProgression {
     bestE1rmKg: 99,
     trend: summary.trend,
     sessions: [
-      { sessionId: 's1', date: '2026-03-03', weightKg: 80, reps: 7, tutSeconds: 80, e1rmKg: 98.67, personalRecord: false },
-      { sessionId: 's2', date: '2026-03-10', weightKg: 82.5, reps: 6, tutSeconds: null, e1rmKg: 99, personalRecord: true },
-      { sessionId: 's3', date: '2026-03-17', weightKg: 80, reps: 6, tutSeconds: 74, e1rmKg: 96, personalRecord: false },
+      { sessionId: 's1', date: '2026-03-03', weightKg: 80, reps: 7, tutSeconds: 80, e1rmKg: 98.67, personalRecord: false, performed: true },
+      { sessionId: 's2', date: '2026-03-10', weightKg: 82.5, reps: 6, tutSeconds: null, e1rmKg: 99, personalRecord: true, performed: true },
+      { sessionId: 's3', date: '2026-03-17', weightKg: 80, reps: 6, tutSeconds: 74, e1rmKg: 96, personalRecord: false, performed: true },
     ],
   };
 }
@@ -130,6 +130,34 @@ describe('ProgressPage', () => {
     expect(rows).toHaveLength(3);
     expect(rows[1].textContent).toContain('Personal record');
     expect(rows[1].textContent).toContain('—');
+  });
+
+  it('leaves sessions not performed out of the stats but keeps them reachable in the table', async () => {
+    const withSkipped = progression(chestPress);
+    withSkipped.sessions.push({
+      sessionId: 's4',
+      date: '2026-03-24',
+      weightKg: 80,
+      reps: 6,
+      tutSeconds: null,
+      e1rmKg: null,
+      personalRecord: false,
+      performed: false,
+    });
+    await respond(EXERCISES_URL, [chestPress]);
+    await respond(progressionUrl('chest'), withSkipped);
+
+    const sessionsTile = [...element.querySelectorAll('.stat')].find((stat) =>
+      stat.querySelector('dt')?.textContent?.includes('Sessions'),
+    )!;
+    expect(sessionsTile.querySelector('.stat-value')?.textContent?.trim()).toBe('3');
+    expect(sessionsTile.textContent).toContain('Last on Mar 17, 2026');
+
+    (element.querySelector('.table-toggle button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const rows = element.querySelectorAll('#session-table tbody tr');
+    expect(rows).toHaveLength(4);
+    expect(rows[3].textContent).toContain('Not performed');
   });
 
   it('reports a failed load with the problem detail', async () => {
