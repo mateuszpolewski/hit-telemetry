@@ -86,4 +86,27 @@ class ProgressionAnalyzerTest {
         assertThat(records(progression)).containsExactly(false, false);
         assertThat(progression.trend()).isEqualTo(new Trend.Progressing(1, START));
     }
+
+    @Test
+    void exerciseNotTrainedForSixWeeksBeforeTheLatestWorkoutIsInactive() {
+        var sessions = weekly("100", "110", "108");
+        var lastSession = START.plusWeeks(2);
+
+        assertThat(ProgressionAnalyzer.analyze(sessions, lastSession.plusDays(42)).trend())
+                .isEqualTo(new Trend.Progressing(1, START.plusWeeks(1)));
+        assertThat(ProgressionAnalyzer.analyze(sessions, lastSession.plusDays(43)).trend())
+                .isEqualTo(new Trend.Inactive(1, START.plusWeeks(1)));
+    }
+
+    @Test
+    void inactivityOverridesPlateauAndInsufficientData() {
+        var latestWorkout = START.plusYears(1);
+
+        assertThat(ProgressionAnalyzer.analyze(weekly("100", "110", "108", "110", "109"), latestWorkout).trend())
+                .isEqualTo(new Trend.Inactive(3, START.plusWeeks(1)));
+        assertThat(ProgressionAnalyzer.analyze(weekly("100"), latestWorkout).trend())
+                .isEqualTo(new Trend.Inactive(0, START));
+        assertThat(ProgressionAnalyzer.analyze(weekly((String) null), latestWorkout).trend())
+                .isEqualTo(new Trend.Inactive(0, null));
+    }
 }

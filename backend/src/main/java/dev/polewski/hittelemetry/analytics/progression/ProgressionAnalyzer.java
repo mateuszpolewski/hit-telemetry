@@ -14,10 +14,15 @@ import org.jspecify.annotations.Nullable;
  * e1RM is strictly greater than every earlier one. With HIT's single set to failure, progress should
  * show up nearly every session, so {@value #PLATEAU_SESSIONS} consecutive sessions without a record
  * count as a plateau. Sessions without an e1RM (zero weight, more than 30 reps) are shown but not rated.
+ *
+ * <p>An exercise not trained within {@value #INACTIVE_AFTER_DAYS} days of the athlete's latest workout is
+ * <em>inactive</em> (dropped or swapped for another), whatever its record history. Measuring from the
+ * latest workout rather than today keeps imported history meaningful and the result independent of the clock.
  */
 final class ProgressionAnalyzer {
 
     static final int PLATEAU_SESSIONS = 3;
+    static final int INACTIVE_AFTER_DAYS = 42;
 
     private ProgressionAnalyzer() {}
 
@@ -25,7 +30,13 @@ final class ProgressionAnalyzer {
 
     record Progression(List<Point> points, @Nullable BigDecimal bestE1rmKg, Trend trend) {}
 
+    /** Analyzes the history on its own, as if its latest session were the athlete's latest workout. */
     static Progression analyze(List<SessionTopSet> sessions) {
+        var lastSession = sessions.stream().map(SessionTopSet::sessionDate).max(Comparator.naturalOrder());
+        return analyze(sessions, lastSession.orElse(LocalDate.MIN));
+    }
+
+    static Progression analyze(List<SessionTopSet> sessions, LocalDate latestWorkoutDate) {
         var chronological = sessions.stream().sorted(Comparator.comparing(SessionTopSet::sessionDate)).toList();
         var points = new ArrayList<Point>(chronological.size());
         BigDecimal best = null;
@@ -50,7 +61,12 @@ final class ProgressionAnalyzer {
             points.add(new Point(session, personalRecord));
         }
 
-        return new Progression(List.copyOf(points), best, trend(ratedSessions, sessionsSinceRecord, lastRecordDate));
+        var inactive = !chronological.isEmpty() && chronological.getLast().sessionDate()
+                .isBefore(latestWorkoutDate.minusDays(INACTIVE_AFTER_DAYS));
+        var trend = inactive
+                ? new Trend.Inactive(sessionsSinceRecord, lastRecordDate)
+                : trend(ratedSessions, sessionsSinceRecord, lastRecordDate);
+        return new Progression(List.copyOf(points), best, trend);
     }
 
     private static Trend trend(int ratedSessions, int sessionsSinceRecord, @Nullable LocalDate lastRecordDate) {
