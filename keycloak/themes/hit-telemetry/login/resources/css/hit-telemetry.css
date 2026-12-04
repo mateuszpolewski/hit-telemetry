@@ -1,0 +1,62 @@
+/* Instrument-panel backdrop matching the app: dark slate, oscilloscope grid, one phosphor-teal trace. */
+:root {
+    --keycloak-bg-logo-url: url("../img/background.svg");
+    --keycloak-card-top-color: #2ee6c8;
+}
+
+.login-pf body {
+    background-color: #050b0b;
+    background-position: center bottom;
+}
+
+/* Teal accent in place of PatternFly blue: buttons, links, focus underlines and checkboxes.
+   Light mode uses the app's darker teal so white button text and link text stay legible. */
+.login-pf,
+.login-pf * {
+    --pf-v5-global--primary-color--100: #00796e;
+    --pf-v5-global--primary-color--200: #00695f;
+    --pf-v5-global--link--Color: #00695f;
+    --pf-v5-global--link--Color--hover: #004d45;
+    --pf-v5-global--active-color--100: #00796e;
+}
+
+.login-pf .pf-v5-c-button {
+    --pf-v5-c-button--m-primary--BackgroundColor: #00796e;
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: #00695f;
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: #00695f;
+    --pf-v5-c-button--m-primary--active--BackgroundColor: #00594f;
+    --pf-v5-c-button--m-primary--Color: #ffffff;
+    --pf-v5-c-button--m-primary--hover--Color: #ffffff;
+    --pf-v5-c-button--m-primary--focus--Color: #ffffff;
+    --pf-v5-c-button--m-primary--active--Color: #ffffff;
+}
+
+.login-pf.pf-v5-theme-dark,
+.login-pf.pf-v5-theme-dark * {
+    --pf-v5-global--primary-color--100: #2ee6c8;
+    --pf-v5-global--primary-color--200: #5cf0d8;
+    --pf-v5-global--link--Color: #2ee6c8;
+    --pf-v5-global--link--Color--hover: #8af5e3;
+    --pf-v5-global--active-color--100: #2ee6c8;
+    /* Slate surfaces from the app instead of PatternFly's neutral greys: card, page, inputs, borders. */
+    --pf-v5-global--BackgroundColor--100: #0b1414;
+    --pf-v5-global--BackgroundColor--200: #050b0b;
+    --pf-v5-global--BackgroundColor--300: #0b1414;
+    --pf-v5-global--BackgroundColor--400: #111d1d;
+    --pf-v5-global--BorderColor--100: #263736;
+}
+
+.login-pf.pf-v5-theme-dark .pf-v5-c-login__main {
+    box-shadow: 0 0 0 1px #172424, 0 24px 48px rgb(0 0 0 / 0.5);
+}
+
+.login-pf.pf-v5-theme-dark .pf-v5-c-button {
+    --pf-v5-c-button--m-primary--BackgroundColor: #2ee6c8;
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: #5cf0d8;
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: #5cf0d8;
+    --pf-v5-c-button--m-primary--active--BackgroundColor: #8af5e3;
+    --pf-v5-c-button--m-primary--Color: #050b0b;
+    --pf-v5-c-button--m-primary--hover--Color: #050b0b;
+    --pf-v5-c-button--m-primary--focus--Color: #050b0b;
+    --pf-v5-c-button--m-primary--active--Color: #050b0b;
+}

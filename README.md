@@ -81,7 +81,7 @@ Failed messages are retried by SQS; after 3 attempts they move to a dead-letter 
 backend/      Spring Boot application (modules: shared, ingestion, analytics)
 frontend/     Angular single-page app
 infra/        Terraform for AWS (eu-central-1 by default)
-keycloak/     Local sign-in realm: web client and test user, imported on start
+keycloak/     Local sign-in realm (web client, test user) and login theme, loaded on start
 localstack/   Init script that provisions S3, SQS, DLQ and event wiring locally
 samples/      Example CSV for trying an import
 ```
