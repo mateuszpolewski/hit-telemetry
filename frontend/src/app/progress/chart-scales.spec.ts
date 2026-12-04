@@ -1,4 +1,4 @@
-import { linearScale, niceTicks, segments, spreadIndexes } from './chart-scales';
+import { axisLabelIndexes, linearScale, niceTicks, segments } from './chart-scales';
 
 describe('chart scales', () => {
   it('produces round ticks that cover the data', () => {
@@ -22,10 +22,33 @@ describe('chart scales', () => {
     expect(segments([1, null, 2, 3, null], (v) => v !== null)).toEqual([[1], [2, 3]]);
   });
 
-  it('spreads axis labels evenly and keeps both ends', () => {
-    expect(spreadIndexes(3, 5)).toEqual([0, 1, 2]);
-    expect(spreadIndexes(10, 4)).toEqual([0, 3, 6, 9]);
-    expect(spreadIndexes(15, 10)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
-    expect(spreadIndexes(15, 6)).toEqual([0, 3, 6, 9, 12, 14]);
+  describe('axisLabelIndexes', () => {
+    const distinct = (n: number) => Array.from({ length: n }, (_, i) => `d${i}`);
+
+    it('labels every point when there is room and always keeps both ends', () => {
+      expect(axisLabelIndexes([0, 100, 200], distinct(3), 80)).toEqual([0, 1, 2]);
+      expect(axisLabelIndexes([0, 50, 100, 150, 200, 250], distinct(6), 80)).toEqual([0, 2, 5]);
+    });
+
+    it('spaces labels by position when sessions are unevenly spread in time', () => {
+      // Five sessions bunched in the first weeks, then two months later.
+      const xs = [0, 10, 20, 30, 40, 400, 420, 800];
+      expect(axisLabelIndexes(xs, distinct(8), 80)).toEqual([0, 5, 7]);
+    });
+
+    it('drops a label that would crowd the last one', () => {
+      expect(axisLabelIndexes([0, 100, 170], distinct(3), 80)).toEqual([0, 2]);
+      expect(axisLabelIndexes([0, 30], distinct(2), 80)).toEqual([1]);
+    });
+
+    it('never repeats a label', () => {
+      const labels = ['Dec 2025', 'Dec 2025', 'Jan 2026', 'Jan 2026'];
+      expect(axisLabelIndexes([0, 100, 200, 300], labels, 80)).toEqual([0, 3]);
+    });
+
+    it('handles empty and single-point series', () => {
+      expect(axisLabelIndexes([], [], 80)).toEqual([]);
+      expect(axisLabelIndexes([5], ['d0'], 80)).toEqual([0]);
+    });
   });
 });
