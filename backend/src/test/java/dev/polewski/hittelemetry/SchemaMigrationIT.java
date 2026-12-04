@@ -29,8 +29,8 @@ class SchemaMigrationIT {
     private JdbcTemplate jdbc;
 
     @Test
-    void appliesInitialSchema() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
+    void appliesAllMigrations() {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
     }
 
     @Test

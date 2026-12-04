@@ -1,6 +1,7 @@
 package dev.polewski.hittelemetry.analytics.sessions;
 
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -27,7 +28,8 @@ final class SessionMessages {
             @Nullable BigDecimal e1rmKg,
             boolean reachedFailure,
             int setOrder,
-            @Nullable String notes) {}
+            @Nullable String notes,
+            boolean performed) {}
 
     record SessionDetail(UUID id, LocalDate date, @Nullable String notes, List<SetDetail> sets) {}
 
@@ -41,4 +43,7 @@ final class SessionMessages {
 
     /** Replaces the set's time under tension; {@code null} clears it. */
     record UpdateSetRequest(@Nullable @PositiveOrZero @Max(MAX_TUT_SECONDS) Integer tutSeconds) {}
+
+    /** Whether the set was actually done, as opposed to logged (e.g. copied forward) without doing it. */
+    record UpdatePerformedRequest(@NotNull Boolean performed) {}
 }

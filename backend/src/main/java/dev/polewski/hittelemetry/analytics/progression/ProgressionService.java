@@ -24,15 +24,18 @@ class ProgressionService {
         this.queries = queries;
     }
 
-    /** Exercises with at least one logged session, most recently trained first, so inactive ones sink. */
+    /**
+     * Exercises with at least one performed session, most recently trained first, so inactive ones sink.
+     * Session counts and dates cover performed sessions only.
+     */
     @Transactional(readOnly = true)
     List<ExerciseSummary> exercises(CurrentUser user) {
         var topSets = queries.topSets(user.id());
-        var latestWorkout = topSets.stream().map(SessionTopSet::sessionDate).max(Comparator.naturalOrder())
-                .orElse(LocalDate.MIN);
+        var latestWorkout = ProgressionAnalyzer.lastPerformed(topSets).orElse(LocalDate.MIN);
         var historyByExercise = topSets.stream().collect(Collectors.groupingBy(SessionTopSet::exerciseId));
         return queries.exercises(user.id()).stream()
-                .filter(exercise -> historyByExercise.containsKey(exercise.id()))
+                .filter(exercise -> historyByExercise.getOrDefault(exercise.id(), List.of()).stream()
+                        .anyMatch(SessionTopSet::performed))
                 .map(exercise -> summarize(exercise, historyByExercise.get(exercise.id()), latestWorkout))
                 .sorted(Comparator.comparing(ExerciseSummary::lastSessionDate).reversed()
                         .thenComparing(ExerciseSummary::name, String.CASE_INSENSITIVE_ORDER))
@@ -53,14 +56,15 @@ class ProgressionService {
     private static ExerciseSummary summarize(ProgressionQueries.Exercise exercise, List<SessionTopSet> history,
             LocalDate latestWorkout) {
         var progression = ProgressionAnalyzer.analyze(history, latestWorkout);
-        var points = progression.points();
-        var latestE1rm = points.reversed().stream()
-                .map(point -> point.session().e1rmKg())
+        var performed = progression.points().stream().map(ProgressionAnalyzer.Point::session)
+                .filter(SessionTopSet::performed).toList();
+        var latestE1rm = performed.reversed().stream()
+                .map(SessionTopSet::ratedE1rmKg)
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
-        return new ExerciseSummary(exercise.id(), exercise.name(), points.size(),
-                points.getFirst().session().sessionDate(), points.getLast().session().sessionDate(),
+        return new ExerciseSummary(exercise.id(), exercise.name(), performed.size(),
+                performed.getFirst().sessionDate(), performed.getLast().sessionDate(),
                 latestE1rm, progression.bestE1rmKg(), TrendResponse.from(progression.trend()));
     }
 }

@@ -25,7 +25,7 @@ class SessionService {
 
     private static final String SET_COLUMNS = """
             s.id, s.exercise_id, e.display_name, s.weight_kg, s.reps, s.tut_seconds, s.e1rm_kg,
-            s.reached_failure, s.set_order, s.notes""";
+            s.reached_failure, s.set_order, s.notes, s.performed""";
 
     private final JdbcClient jdbc;
 
@@ -70,12 +70,21 @@ class SessionService {
 
     @Transactional
     SetDetail updateTut(CurrentUser user, UUID setId, @Nullable Integer tutSeconds) {
+        return updateSet(user, setId, "tut_seconds = :value", tutSeconds, Types.INTEGER);
+    }
+
+    @Transactional
+    SetDetail updatePerformed(CurrentUser user, UUID setId, boolean performed) {
+        return updateSet(user, setId, "performed = :value", performed, Types.BOOLEAN);
+    }
+
+    private SetDetail updateSet(CurrentUser user, UUID setId, String assignment, @Nullable Object value, int sqlType) {
         return jdbc.sql("""
-                        UPDATE workout_sets s SET tut_seconds = :tutSeconds
+                        UPDATE workout_sets s SET %s
                         FROM exercises e
                         WHERE s.id = :id AND s.user_id = :userId AND e.id = s.exercise_id AND e.user_id = s.user_id
-                        RETURNING %s""".formatted(SET_COLUMNS))
-                .param("tutSeconds", tutSeconds, Types.INTEGER)
+                        RETURNING %s""".formatted(assignment, SET_COLUMNS))
+                .param("value", value, sqlType)
                 .param("id", setId)
                 .param("userId", user.id())
                 .query((rs, _) -> setDetail(rs))
@@ -94,6 +103,7 @@ class SessionService {
                 rs.getObject("e1rm_kg", BigDecimal.class),
                 rs.getBoolean("reached_failure"),
                 rs.getInt("set_order"),
-                rs.getString("notes"));
+                rs.getString("notes"),
+                rs.getBoolean("performed"));
     }
 }

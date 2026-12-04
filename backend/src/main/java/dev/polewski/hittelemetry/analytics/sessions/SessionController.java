@@ -2,6 +2,7 @@ package dev.polewski.hittelemetry.analytics.sessions;
 
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.SessionDetail;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.SetDetail;
+import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdatePerformedRequest;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdateSessionRequest;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdateSetRequest;
 import dev.polewski.hittelemetry.shared.security.CurrentUserProvider;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,5 +41,10 @@ class SessionController {
     @PatchMapping("/sets/{id}")
     SetDetail updateTut(@PathVariable UUID id, @Valid @RequestBody UpdateSetRequest request) {
         return service.updateTut(currentUser.get(), id, request.tutSeconds());
+    }
+
+    @PutMapping("/sets/{id}/performed")
+    SetDetail updatePerformed(@PathVariable UUID id, @Valid @RequestBody UpdatePerformedRequest request) {
+        return service.updatePerformed(currentUser.get(), id, request.performed());
     }
 }
