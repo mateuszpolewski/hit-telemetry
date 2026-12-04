@@ -16,30 +16,32 @@
 } @else {
   <div class="layout">
     <nav class="exercise-list" aria-label="Exercises">
-      <h2 class="list-heading">Exercises</h2>
-      <ul>
-        @for (exercise of exercises.value(); track exercise.id) {
-          <li>
-            <a
-              [routerLink]="['/progress', exercise.id]"
-              [class.selected]="exercise.id === selectedId()"
-              [attr.aria-current]="exercise.id === selectedId() ? 'page' : null"
-            >
-              <span class="exercise-name">{{ exercise.name }}</span>
-              <span class="exercise-meta">
-                <app-trend-badge [status]="exercise.trend.status" />
-                <span class="muted">
-                  @if (exercise.latestE1rmKg !== null) {
-                    {{ exercise.latestE1rmKg | number: '1.0-1' }} kg ·
-                  }
-                  {{ exercise.sessionCount }}
-                  {{ exercise.sessionCount === 1 ? 'session' : 'sessions' }}
+      @for (group of exerciseGroups(); track group.heading) {
+        <h2 class="list-heading">{{ group.heading }}</h2>
+        <ul>
+          @for (exercise of group.exercises; track exercise.id) {
+            <li>
+              <a
+                [routerLink]="['/progress', exercise.id]"
+                [class.selected]="exercise.id === selectedId()"
+                [attr.aria-current]="exercise.id === selectedId() ? 'page' : null"
+              >
+                <span class="exercise-name">{{ exercise.name }}</span>
+                <span class="exercise-meta">
+                  <app-trend-badge [status]="exercise.trend.status" />
+                  <span class="muted">
+                    @if (exercise.latestE1rmKg !== null) {
+                      {{ exercise.latestE1rmKg | number: '1.0-1' }} kg ·
+                    }
+                    {{ exercise.sessionCount }}
+                    {{ exercise.sessionCount === 1 ? 'session' : 'sessions' }}
+                  </span>
                 </span>
-              </span>
-            </a>
-          </li>
-        }
-      </ul>
+              </a>
+            </li>
+          }
+        </ul>
+      }
     </nav>
 
     <section
@@ -60,7 +62,7 @@
         </header>
 
         @if (exercise.trend.status === 'PLATEAU') {
-          <div class="plateau" role="status">
+          <div class="notice plateau" role="status">
             <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
               <path d="M8 2 L15 14 H1 Z M8 6.5 V9.5 M8 11.75 V12" />
             </svg>
@@ -68,6 +70,19 @@
               <strong>Plateau.</strong>
               No new e1RM record in {{ exercise.trend.sessionsSinceRecord }} sessions. The last
               record was on {{ exercise.trend.lastRecordDate | date: 'mediumDate' }}.
+            </p>
+          </div>
+        }
+
+        @if (exercise.trend.status === 'INACTIVE') {
+          <div class="notice inactive" role="status">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+              <path d="M5.5 4 V12 M10.5 4 V12" />
+            </svg>
+            <p>
+              <strong>Inactive.</strong>
+              Not trained since {{ s.lastDate | date: 'mediumDate' }}, more than six weeks before
+              your latest workout, so it is no longer rated for progress or plateaus.
             </p>
           </div>
         }
@@ -99,7 +114,7 @@
               <dd class="stat-note" [class.up]="s.change > 0" [class.down]="s.change < 0">
                 {{ s.change > 0 ? '▲ +' : s.change < 0 ? '▼ ' : ''
                 }}{{ s.change | number: '1.0-1' }} kg since
-                {{ s.firstDate | date: 'MMM d' }}
+                {{ s.firstDate | date: 'mediumDate' }}
               </dd>
             }
           </div>
@@ -170,7 +185,7 @@
                   <th scope="col" class="num">Reps</th>
                   <th scope="col" class="num">TUT</th>
                   <th scope="col" class="num">e1RM</th>
-                  <th scope="col">Record</th>
+                  <th scope="col">Note</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,7 +210,15 @@
                         session.e1rmKg === null ? '—' : (session.e1rmKg | number: '1.0-1') + ' kg'
                       }}
                     </td>
-                    <td>{{ session.personalRecord ? 'Personal record' : '' }}</td>
+                    <td>
+                      {{
+                        !session.performed
+                          ? 'Not performed'
+                          : session.personalRecord
+                            ? 'Personal record'
+                            : ''
+                      }}
+                    </td>
                   </tr>
                 }
               </tbody>

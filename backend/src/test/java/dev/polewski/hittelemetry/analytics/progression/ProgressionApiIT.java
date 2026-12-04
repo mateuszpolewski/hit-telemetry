@@ -91,6 +91,45 @@ class ProgressionApiIT {
     }
 
     @Test
+    void exerciseDroppedWellBeforeTheLatestWorkoutIsInactive() {
+        importSets(
+                set(0, "Leg Extension", "50", 10), set(1, "Leg Extension", "55", 10),
+                set(0, "Leg Press", "100", 8), set(8, "Leg Press", "110", 8));
+
+        var exercises = api.get().uri("/api/exercises").header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .retrieve().body(new ParameterizedTypeReference<List<ProgressionResponses.ExerciseSummary>>() {});
+
+        assertThat(exercises).extracting(summary -> summary.name() + " " + summary.trend().status())
+                .containsExactly("Leg Press PROGRESSING", "Leg Extension INACTIVE");
+        assertThat(progression(exerciseId("leg extension")).trend())
+                .isEqualTo(new ProgressionResponses.TrendResponse("INACTIVE", 0, START.plusWeeks(1)));
+    }
+
+    @Test
+    void setsMarkedNotPerformedNoLongerCountAsTraining() {
+        importSets(
+                set(0, "Leg Extension", "50", 10), set(1, "Leg Extension", "55", 10),
+                set(7, "Leg Extension", "60", 10), set(8, "Leg Extension", "60", 10),
+                set(0, "Leg Press", "100", 8), set(8, "Leg Press", "110", 8));
+        jdbc.update("""
+                UPDATE workout_sets s SET performed = false FROM workout_sessions ws, exercises e
+                WHERE ws.id = s.session_id AND e.id = s.exercise_id AND s.user_id = ?
+                  AND e.normalized_name = 'leg extension' AND ws.session_date >= ?""",
+                user, START.plusWeeks(7));
+
+        var legExtension = exercises().stream().filter(e -> e.name().equals("Leg Extension")).findFirst()
+                .orElseThrow();
+        assertThat(legExtension.sessionCount()).isEqualTo(2);
+        assertThat(legExtension.lastSessionDate()).isEqualTo(START.plusWeeks(1));
+        assertThat(legExtension.trend().status()).isEqualTo("INACTIVE");
+
+        var sessions = progression(exerciseId("leg extension")).sessions();
+        assertThat(sessions).extracting(ProgressionResponses.SessionPoint::performed)
+                .containsExactly(true, true, false, false);
+        assertThat(sessions.getLast().e1rmKg()).isNull();
+    }
+
+    @Test
     void exercisesOfOtherTenantsAreNotFound() {
         importSets(set(0, "Leg Press", "100", 8));
         var exerciseId = exerciseId("leg press");
@@ -103,6 +142,11 @@ class ProgressionApiIT {
                 });
 
         assertThat(status).isEqualTo(HttpStatusCode.valueOf(404));
+    }
+
+    private List<ProgressionResponses.ExerciseSummary> exercises() {
+        return api.get().uri("/api/exercises").header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .retrieve().body(new ParameterizedTypeReference<List<ProgressionResponses.ExerciseSummary>>() {});
     }
 
     private ProgressionResponses.ExerciseProgression progression(UUID exerciseId) {

@@ -164,14 +164,15 @@ CSV again still counts those rows as duplicates and leaves your edits in place.
 
 ## CSV format
 
-Columns are matched by name, ignoring case and punctuation, so exports from **Strong**, **Hevy** and the
-canonical format below all work. Extra columns are ignored.
+Columns are matched by name, ignoring case and punctuation, so exports from **Strong**, **Hevy**,
+**FitNotes** and the canonical format below all work. Extra columns are ignored.
 
 | Column | Required | Accepted names | Notes |
 |---|---|---|---|
 | Date | ✔ | `date`, `start_time`, `workout_date` | ISO dates/timestamps, `14 Mar 2026, 18:30`, `14.03.2026` |
 | Exercise | ✔ | `exercise`, `exercise_name`, `exercise_title` | Normalized: `Leg Press (Machine)` ≡ `leg press machine` |
 | Weight | ✔ | `weight_kg`, `weight` or `weight_lbs` | Pounds are converted to kg; blank means bodyweight |
+| Weight unit | | `weight_unit`, `unit` | Per-row `kg`/`kgs` or `lb`/`lbs` for the `weight` column (FitNotes) |
 | Reps | ✔ | `reps`, `repetitions` | Rows without reps (e.g. cardio) are skipped |
 | TUT | | `tut_seconds`, `seconds`, `duration_seconds` | Time under tension in seconds |
 | Failure | | `reached_failure`, `failure` | Defaults to `true` — this is HIT |

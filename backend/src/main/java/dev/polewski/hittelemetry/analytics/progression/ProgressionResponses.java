@@ -18,6 +18,7 @@ final class ProgressionResponses {
                 case Trend.InsufficientData _ -> new TrendResponse("INSUFFICIENT_DATA", null, null);
                 case Trend.Progressing p -> new TrendResponse("PROGRESSING", p.sessionsSinceRecord(), p.lastRecordDate());
                 case Trend.Plateau p -> new TrendResponse("PLATEAU", p.sessionsSinceRecord(), p.lastRecordDate());
+                case Trend.Inactive i -> new TrendResponse("INACTIVE", i.sessionsSinceRecord(), i.lastRecordDate());
             };
         }
     }
@@ -39,12 +40,14 @@ final class ProgressionResponses {
             int reps,
             @Nullable Integer tutSeconds,
             @Nullable BigDecimal e1rmKg,
-            boolean personalRecord) {
+            boolean personalRecord,
+            boolean performed) {
 
+        /** A session that was logged but not performed carries no e1RM, so charts show a gap. */
         static SessionPoint from(ProgressionAnalyzer.Point point) {
             var s = point.session();
             return new SessionPoint(s.sessionId(), s.sessionDate(), s.weightKg(), s.reps(), s.tutSeconds(),
-                    s.e1rmKg(), point.personalRecord());
+                    s.ratedE1rmKg(), point.personalRecord(), s.performed());
         }
     }
 

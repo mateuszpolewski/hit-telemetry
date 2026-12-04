@@ -26,6 +26,16 @@ export class ProgressPage {
 
   protected readonly exercises = httpResource<ExerciseSummary[]>(() => EXERCISES_URL);
 
+  /** Exercises still being trained, then those dropped or swapped (the API already sorts them last). */
+  protected readonly exerciseGroups = computed(() => {
+    const all = this.exercises.hasValue() ? this.exercises.value() : [];
+    const isInactive = (e: ExerciseSummary) => e.trend.status === 'INACTIVE';
+    return [
+      { heading: 'Exercises', exercises: all.filter((e) => !isInactive(e)) },
+      { heading: 'Not trained recently', exercises: all.filter(isInactive) },
+    ].filter((group) => group.exercises.length > 0);
+  });
+
   protected readonly selectedId = computed(() => {
     const fromRoute = this.exerciseId();
     if (fromRoute) {
@@ -61,8 +71,9 @@ export class ProgressPage {
   protected readonly tutPoints = computed(() => this.chartPoints((s) => s.tutSeconds));
   protected readonly hasTut = computed(() => this.tutPoints().some((p) => p.value !== null));
 
+  /** Counts and dates cover performed sessions; the rest stay on the charts as gaps so they can be reopened. */
   protected readonly stats = computed(() => {
-    const sessions = this.shown()?.sessions ?? [];
+    const sessions = (this.shown()?.sessions ?? []).filter((s) => s.performed);
     const rated = sessions.filter((s) => s.e1rmKg !== null);
     const first = rated.at(0);
     const latest = rated.at(-1);
@@ -96,6 +107,10 @@ export class ProgressPage {
     value: (s: SessionPoint) => number | null,
     marked: (s: SessionPoint) => boolean = () => false,
   ): ChartPoint[] {
-    return (this.shown()?.sessions ?? []).map((s) => ({ date: s.date, value: value(s), marked: marked(s) }));
+    return (this.shown()?.sessions ?? []).map((s) => ({
+      date: s.date,
+      value: s.performed ? value(s) : null,
+      marked: marked(s),
+    }));
   }
 }

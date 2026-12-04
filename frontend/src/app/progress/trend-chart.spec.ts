@@ -58,6 +58,23 @@ describe('TrendChart', () => {
     expect(Number(label.getAttribute('x')) + labelText.length * 7).toBeLessThanOrEqual(width);
   });
 
+  function xTickLabels(): string[] {
+    return [...element.querySelectorAll('text.tick[text-anchor=middle]')].map((t) => t.textContent!.trim());
+  }
+
+  it('labels the time axis with days within one year and with months across years', async () => {
+    await render({});
+    expect(xTickLabels()).toEqual(['Mar 3', 'Mar 10', 'Mar 17', 'Mar 24']);
+
+    fixture.componentRef.setInput('points', [
+      { date: '2025-03-12', value: 80, marked: false },
+      { date: '2025-09-16', value: 112, marked: false },
+      { date: '2026-11-27', value: 99, marked: false },
+    ]);
+    await fixture.whenStable();
+    expect(xTickLabels()).toEqual(['Mar 2025', 'Sep 2025', 'Nov 2026']);
+  });
+
   it('draws columns from the baseline for column charts', async () => {
     await render({ kind: 'column' });
 

@@ -98,6 +98,23 @@ class SessionApiIT {
     }
 
     @Test
+    void marksASetNotPerformedWithoutTouchingItsTutAndKeepsItOnReimport() {
+        var setId = getSession(sessionId()).sets().getFirst().id();
+        assertThat(getSession(sessionId()).sets().getFirst().performed()).isTrue();
+
+        var updated = put("/api/sets/{id}/performed", setId, Map.of("performed", false))
+                .body(SessionMessages.SetDetail.class);
+        assertThat(updated.performed()).isFalse();
+        assertThat(updated.tutSeconds()).isEqualTo(95);
+
+        importSets(legPress);
+        assertThat(getSession(sessionId()).sets().getFirst().performed()).isFalse();
+
+        assertThat(put("/api/sets/{id}/performed", setId, Map.of("performed", true))
+                .body(SessionMessages.SetDetail.class).performed()).isTrue();
+    }
+
+    @Test
     void rejectsInvalidValuesWithProblemDetail() {
         var setId = getSession(sessionId()).sets().getFirst().id();
 
@@ -105,6 +122,7 @@ class SessionApiIT {
         assertThat(problemStatus(patchRequest("/api/sets/{id}", setId, Map.of("tutSeconds", 3601)))).isEqualTo(400);
         assertThat(problemStatus(patchRequest("/api/sessions/{id}", sessionId(),
                 Map.of("notes", "x".repeat(SessionMessages.MAX_NOTES_LENGTH + 1))))).isEqualTo(400);
+        assertThat(problemStatus(putRequest("/api/sets/{id}/performed", setId, Map.of()))).isEqualTo(400);
     }
 
     @Test
@@ -119,7 +137,13 @@ class SessionApiIT {
                 .header(DevAuthenticationFilter.DEV_USER_HEADER, stranger)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("tutSeconds", 1)))).isEqualTo(404);
-        assertThat(getSession(sessionId).sets().getFirst().tutSeconds()).isEqualTo(95);
+        assertThat(problemStatus(api.put().uri("/api/sets/{id}/performed", setId)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, stranger)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("performed", false)))).isEqualTo(404);
+        var set = getSession(sessionId).sets().getFirst();
+        assertThat(set.tutSeconds()).isEqualTo(95);
+        assertThat(set.performed()).isTrue();
     }
 
     private SessionMessages.SessionDetail getSession(UUID sessionId) {
@@ -137,6 +161,17 @@ class SessionApiIT {
 
     private RestClient.ResponseSpec patch(String uri, UUID id, Map<String, ?> body) {
         return patchRequest(uri, id, body).retrieve();
+    }
+
+    private RestClient.RequestBodySpec putRequest(String uri, UUID id, Map<String, ?> body) {
+        return (RestClient.RequestBodySpec) api.put().uri(uri, id)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body);
+    }
+
+    private RestClient.ResponseSpec put(String uri, UUID id, Map<String, ?> body) {
+        return putRequest(uri, id, body).retrieve();
     }
 
     private static int problemStatus(RestClient.RequestHeadersSpec<?> request) {

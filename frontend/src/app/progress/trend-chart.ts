@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { linearScale, niceTicks, segments, spreadIndexes } from './chart-scales';
+import { axisLabelIndexes, linearScale, niceTicks, segments } from './chart-scales';
 
 export interface ChartPoint {
   /** ISO calendar date (YYYY-MM-DD). */
@@ -28,6 +28,8 @@ const END_LABEL_CHAR_WIDTH = 7.5;
 const END_LABEL_GAP = 10;
 const BAR_MAX = 24;
 const BAR_GAP = 2;
+/** Room for one date label ("Mar 2025") plus breathing space. */
+const MIN_LABEL_GAP = 80;
 
 
 /**
@@ -58,6 +60,12 @@ export class TrendChart {
     day: 'numeric',
     timeZone: 'UTC',
   });
+  /** Used when the series spans more than one calendar year, where a day without a year is ambiguous. */
+  private readonly tickMonthFormat = new Intl.DateTimeFormat(this.locale, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
   private readonly fullDateFormat = new Intl.DateTimeFormat(this.locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
@@ -85,16 +93,16 @@ export class TrendChart {
     const x = linearScale([Math.min(...times), Math.max(...times)], [plot.left + inset, plot.right - inset]);
     const xs = times.map(x);
 
-    const labelCount = Math.max(2, Math.floor((plot.right - plot.left) / 80));
+    const multiYear =
+      points.length > 0 && points[0].date.slice(0, 4) !== points.at(-1)!.date.slice(0, 4);
+    const tickFormat = multiYear ? this.tickMonthFormat : this.tickDateFormat;
+    const labels = times.map((time) => tickFormat.format(time));
     return {
       plot,
       xs,
       barWidth,
       yTicks: ticks.map((value) => ({ y: y(value), label: this.valueFormat.format(value) })),
-      xTicks: spreadIndexes(points.length, labelCount).map((i) => ({
-        x: xs[i],
-        label: this.tickDateFormat.format(times[i]),
-      })),
+      xTicks: axisLabelIndexes(xs, labels, MIN_LABEL_GAP).map((i) => ({ x: xs[i], label: labels[i] })),
       ys: points.map((p) => (p.value === null ? null : y(p.value))),
     };
   });

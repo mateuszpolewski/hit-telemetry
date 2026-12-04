@@ -20,11 +20,13 @@ class ProgressionQueries {
     private static final String TOP_SETS = """
             SELECT * FROM (
                 SELECT DISTINCT ON (s.exercise_id, s.session_id)
-                       s.exercise_id, s.session_id, ws.session_date, s.weight_kg, s.reps, s.tut_seconds, s.e1rm_kg
+                       s.exercise_id, s.session_id, ws.session_date, s.weight_kg, s.reps, s.tut_seconds, s.e1rm_kg,
+                       s.performed
                 FROM workout_sets s
                 JOIN workout_sessions ws ON ws.id = s.session_id AND ws.user_id = s.user_id
                 WHERE s.user_id = :userId %s
-                ORDER BY s.exercise_id, s.session_id, s.e1rm_kg DESC NULLS LAST, s.weight_kg DESC, s.reps DESC
+                ORDER BY s.exercise_id, s.session_id, s.performed DESC, s.e1rm_kg DESC NULLS LAST, s.weight_kg DESC,
+                         s.reps DESC
             ) top
             ORDER BY exercise_id, session_date""";
 
@@ -46,6 +48,19 @@ class ProgressionQueries {
                 .param("userId", userId)
                 .param("exerciseId", exerciseId)
                 .query((rs, _) -> new Exercise(rs.getObject("id", UUID.class), rs.getString("display_name")))
+                .optional();
+    }
+
+    /** Date of the user's most recent workout with at least one performed set, across all exercises. */
+    Optional<LocalDate> latestSessionDate(UUID userId) {
+        return jdbc.sql("""
+                        SELECT ws.session_date FROM workout_sessions ws
+                        WHERE ws.user_id = :userId
+                          AND EXISTS (SELECT 1 FROM workout_sets s
+                                      WHERE s.session_id = ws.id AND s.user_id = ws.user_id AND s.performed)
+                        ORDER BY ws.session_date DESC LIMIT 1""")
+                .param("userId", userId)
+                .query(LocalDate.class)
                 .optional();
     }
 
@@ -72,6 +87,7 @@ class ProgressionQueries {
                 rs.getBigDecimal("weight_kg"),
                 rs.getInt("reps"),
                 rs.getObject("tut_seconds", Integer.class),
-                rs.getObject("e1rm_kg", BigDecimal.class));
+                rs.getObject("e1rm_kg", BigDecimal.class),
+                rs.getBoolean("performed"));
     }
 }
