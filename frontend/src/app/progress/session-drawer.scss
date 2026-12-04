@@ -9,16 +9,17 @@ dialog {
   padding: 0;
   border: none;
   border-left: 1px solid var(--border-strong);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
-  box-shadow: -12px 0 32px rgb(0 0 0 / 0.25);
+  box-shadow: -16px 0 48px rgb(0 0 0 / 0.35);
 
   &[open] {
     animation: slide-in 180ms ease-out;
   }
 
   &::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(0 0 0 / 0.55);
+    backdrop-filter: blur(2px);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -53,7 +54,11 @@ form {
 }
 
 .eyebrow {
-  font-size: 0.8125rem;
+  margin-bottom: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -62,8 +67,13 @@ h2 {
 }
 
 h3 {
-  font-size: 1rem;
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.625rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .icon-button {
@@ -95,16 +105,21 @@ h3 {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 1rem;
   align-items: center;
-  padding: 0.75rem;
+  padding: 0.75rem 0.875rem;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--bg);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .set-summary {
   display: grid;
   gap: 0.125rem;
   font-size: 0.875rem;
+
+  .muted {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
 }
 
 .set-name {
@@ -143,7 +158,9 @@ h3 {
 .tut {
   display: grid;
   gap: 0.125rem;
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
@@ -163,8 +180,8 @@ textarea {
   font-size: 0.9375rem;
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.375rem;
-  background: var(--surface);
+  border-radius: var(--radius);
+  background: var(--bg);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 
@@ -174,7 +191,7 @@ textarea {
   }
 
   &[aria-invalid='true'] {
-    border-color: var(--danger-fg);
+    border-color: var(--danger);
   }
 }
 
@@ -191,7 +208,7 @@ textarea {
 .field-error {
   grid-column: 1 / -1;
   font-size: 0.8125rem;
-  color: var(--danger-fg);
+  color: var(--danger);
 }
 
 .drawer-footer {
@@ -210,16 +227,4 @@ textarea {
 
 .discard span {
   margin-right: auto;
-}
-
-.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
-  font-weight: 600;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
 }

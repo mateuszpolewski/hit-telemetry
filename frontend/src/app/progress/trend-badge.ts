@@ -8,11 +8,11 @@ const LABELS: Record<TrendStatus, string> = {
   INACTIVE: 'Inactive',
 };
 
-/** Trend state as icon + label, never colour alone. */
+/** Trend state as a coloured glyph + monospace label, never colour alone. */
 @Component({
   selector: 'app-trend-badge',
   template: `
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
       @switch (status()) {
         @case ('PROGRESSING') {
           <path d="M3 12 L12 3 M6 3 H12 V9" />
@@ -34,27 +34,36 @@ const LABELS: Record<TrendStatus, string> = {
     :host {
       display: inline-flex;
       align-items: center;
-      gap: 0.3rem;
-      padding: 0.125rem 0.5rem;
-      border-radius: 999px;
-      font-size: 0.8125rem;
-      font-weight: 600;
+      gap: 0.375rem;
+      padding: 0.125rem 0.4375rem 0.125rem 0.3125rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       white-space: nowrap;
-      background: var(--neutral-bg);
-      color: var(--neutral-fg);
+      color: var(--text);
+      --signal: var(--neutral);
     }
     :host([data-status='PROGRESSING']) {
-      background: var(--success-bg);
-      color: var(--success-fg);
+      --signal: var(--good);
     }
     :host([data-status='PLATEAU']) {
-      background: var(--warning-bg);
-      color: var(--warning-fg);
+      --signal: var(--warning);
+    }
+    :host([data-status='INACTIVE']),
+    :host([data-status='INSUFFICIENT_DATA']) {
+      color: var(--text-muted);
+    }
+    svg {
+      color: var(--signal);
     }
     path {
       fill: none;
       stroke: currentColor;
-      stroke-width: 2;
+      stroke-width: 2.25;
       stroke-linecap: round;
       stroke-linejoin: round;
     }

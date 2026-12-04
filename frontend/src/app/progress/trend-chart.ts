@@ -26,6 +26,7 @@ const MARGIN = { top: 16, right: 24, bottom: 28, left: 48 };
 /** Generous width of one 12px semibold tabular character, to reserve room for the end label. */
 const END_LABEL_CHAR_WIDTH = 7.5;
 const END_LABEL_GAP = 10;
+const MIN_WIDTH = 200;
 const BAR_MAX = 24;
 const BAR_GAP = 2;
 /** Room for one date label ("Mar 2025") plus breathing space. */
@@ -185,8 +186,9 @@ export class TrendChart {
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      // The floor only guards against a collapsed frame; it must stay below the narrowest phone layout.
       const observer = new ResizeObserver(([entry]) =>
-        this.width.set(Math.max(280, Math.round(entry.contentRect.width))),
+        this.width.set(Math.max(MIN_WIDTH, Math.round(entry.contentRect.width))),
       );
       // The frame, not the host: the host's width includes the card padding the SVG sits inside.
       observer.observe(this.frame().nativeElement);
