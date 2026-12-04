@@ -49,6 +49,16 @@ class ProgressionQueries {
                 .optional();
     }
 
+    /** Date of the user's most recent workout, across all exercises. */
+    Optional<LocalDate> latestSessionDate(UUID userId) {
+        return jdbc.sql("""
+                        SELECT session_date FROM workout_sessions
+                        WHERE user_id = :userId ORDER BY session_date DESC LIMIT 1""")
+                .param("userId", userId)
+                .query(LocalDate.class)
+                .optional();
+    }
+
     List<SessionTopSet> topSets(UUID userId) {
         return jdbc.sql(TOP_SETS.formatted(""))
                 .param("userId", userId)

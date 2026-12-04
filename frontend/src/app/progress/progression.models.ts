@@ -1,4 +1,4 @@
-export type TrendStatus = 'INSUFFICIENT_DATA' | 'PROGRESSING' | 'PLATEAU';
+export type TrendStatus = 'INSUFFICIENT_DATA' | 'PROGRESSING' | 'PLATEAU' | 'INACTIVE';
 
 export interface Trend {
   status: TrendStatus;

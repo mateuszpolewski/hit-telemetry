@@ -1,6 +1,7 @@
 package dev.polewski.hittelemetry.analytics.progression;
 
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 /** Where an exercise stands relative to its e1RM record. */
 sealed interface Trend {
@@ -13,4 +14,11 @@ sealed interface Trend {
 
     /** No new e1RM record for at least {@link ProgressionAnalyzer#PLATEAU_SESSIONS} consecutive sessions. */
     record Plateau(int sessionsSinceRecord, LocalDate lastRecordDate) implements Trend {}
+
+    /**
+     * Not trained within {@link ProgressionAnalyzer#INACTIVE_AFTER_DAYS} days of the latest workout, so its
+     * record history no longer says anything about current progress. {@code lastRecordDate} is null when the
+     * exercise has no rated session at all.
+     */
+    record Inactive(int sessionsSinceRecord, @Nullable LocalDate lastRecordDate) implements Trend {}
 }

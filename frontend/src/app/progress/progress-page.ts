@@ -26,6 +26,16 @@ export class ProgressPage {
 
   protected readonly exercises = httpResource<ExerciseSummary[]>(() => EXERCISES_URL);
 
+  /** Exercises still being trained, then those dropped or swapped (the API already sorts them last). */
+  protected readonly exerciseGroups = computed(() => {
+    const all = this.exercises.hasValue() ? this.exercises.value() : [];
+    const isInactive = (e: ExerciseSummary) => e.trend.status === 'INACTIVE';
+    return [
+      { heading: 'Exercises', exercises: all.filter((e) => !isInactive(e)) },
+      { heading: 'Not trained recently', exercises: all.filter(isInactive) },
+    ].filter((group) => group.exercises.length > 0);
+  });
+
   protected readonly selectedId = computed(() => {
     const fromRoute = this.exerciseId();
     if (fromRoute) {

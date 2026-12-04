@@ -89,6 +89,26 @@ describe('ProgressPage', () => {
     expect(element.querySelector('[role=status]')).toBeNull();
   });
 
+  it('lists dropped exercises separately and explains why they are not rated', async () => {
+    const legCurl: ExerciseSummary = {
+      ...chestPress,
+      id: 'curl',
+      name: 'Leg Curl',
+      trend: { status: 'INACTIVE', sessionsSinceRecord: 3, lastRecordDate: '2026-03-03' },
+    };
+    fixture.componentRef.setInput('exerciseId', 'curl');
+    await respond(EXERCISES_URL, [legPress, legCurl]);
+    await respond(progressionUrl('curl'), progression(legCurl));
+
+    const groups = [...element.querySelectorAll('.exercise-list ul')].map((list) =>
+      [...list.querySelectorAll('.exercise-name')].map((name) => name.textContent?.trim()),
+    );
+    expect(groups).toEqual([['Leg Press'], ['Leg Curl']]);
+    expect(element.querySelectorAll('.list-heading')[1]?.textContent).toContain('Not trained recently');
+    expect(element.querySelector('[role=status]')?.textContent).toContain('Not trained since Mar 17, 2026');
+    expect(element.textContent).not.toContain('No new e1RM record');
+  });
+
   it('summarises records and change since the first session', async () => {
     await respond(EXERCISES_URL, [chestPress]);
     await respond(progressionUrl('chest'), progression(chestPress));

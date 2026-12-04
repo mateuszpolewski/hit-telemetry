@@ -18,6 +18,7 @@ final class ProgressionResponses {
                 case Trend.InsufficientData _ -> new TrendResponse("INSUFFICIENT_DATA", null, null);
                 case Trend.Progressing p -> new TrendResponse("PROGRESSING", p.sessionsSinceRecord(), p.lastRecordDate());
                 case Trend.Plateau p -> new TrendResponse("PLATEAU", p.sessionsSinceRecord(), p.lastRecordDate());
+                case Trend.Inactive i -> new TrendResponse("INACTIVE", i.sessionsSinceRecord(), i.lastRecordDate());
             };
         }
     }

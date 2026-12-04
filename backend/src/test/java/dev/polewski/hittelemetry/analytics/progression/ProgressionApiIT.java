@@ -91,6 +91,21 @@ class ProgressionApiIT {
     }
 
     @Test
+    void exerciseDroppedWellBeforeTheLatestWorkoutIsInactive() {
+        importSets(
+                set(0, "Leg Extension", "50", 10), set(1, "Leg Extension", "55", 10),
+                set(0, "Leg Press", "100", 8), set(8, "Leg Press", "110", 8));
+
+        var exercises = api.get().uri("/api/exercises").header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .retrieve().body(new ParameterizedTypeReference<List<ProgressionResponses.ExerciseSummary>>() {});
+
+        assertThat(exercises).extracting(summary -> summary.name() + " " + summary.trend().status())
+                .containsExactly("Leg Press PROGRESSING", "Leg Extension INACTIVE");
+        assertThat(progression(exerciseId("leg extension")).trend())
+                .isEqualTo(new ProgressionResponses.TrendResponse("INACTIVE", 0, START.plusWeeks(1)));
+    }
+
+    @Test
     void exercisesOfOtherTenantsAreNotFound() {
         importSets(set(0, "Leg Press", "100", 8));
         var exerciseId = exerciseId("leg press");
