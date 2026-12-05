@@ -71,7 +71,7 @@ nav {
   }
 }
 
-.account {
+.actions {
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -86,6 +86,27 @@ nav {
     padding: 0.25rem 0.75rem;
     font-size: 0.8125rem;
     white-space: nowrap;
+  }
+
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: var(--text-muted);
+
+    &:hover {
+      color: var(--text);
+    }
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   }
 }
 
@@ -113,7 +134,7 @@ main {
     letter-spacing: 0.02em;
   }
 
-  .account .user {
+  .actions .user {
     display: none;
   }
 }
