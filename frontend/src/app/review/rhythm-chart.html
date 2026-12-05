@@ -1,0 +1,107 @@
+<div class="panel-header">
+  <div>
+    <h2 id="rhythm-heading">Training rhythm</h2>
+    <p class="muted caption">One column per week. Phases follow a rolling 4-week frequency.</p>
+  </div>
+  <ul class="legend">
+    <li><span class="swatch workout"></span>Workout</li>
+    <li><span class="swatch record"></span>Workout with a PR</li>
+    <li><span class="swatch off"></span>Week off</li>
+  </ul>
+</div>
+
+<div class="axis-area">
+  <div class="phases" aria-hidden="true">
+    @for (p of phases(); track p.from) {
+      <div class="phase" [style.left.%]="p.x" [style.width.%]="p.width">
+        {{ p.perWeek }}× / week
+        <span class="muted">· {{ p.from | date: 'MMM d' }} – {{ p.to | date: 'MMM d' }}</span>
+      </div>
+    }
+  </div>
+  <div
+    class="strip"
+    role="img"
+    [attr.aria-label]="
+      rhythm().weeksTrained + ' of ' + rhythm().weeksTracked + ' weeks with a workout'
+    "
+  >
+    @for (w of strip().columns; track w.label) {
+      <div
+        class="week"
+        [class.off]="w.off"
+        [style.left.%]="w.x"
+        [style.width.%]="w.width"
+        [attr.title]="
+          (w.label | date: 'MMM d') +
+          ': ' +
+          w.blocks.length +
+          ' ' +
+          (w.blocks.length === 1 ? 'workout' : 'workouts')
+        "
+      >
+        @for (b of w.blocks; track $index) {
+          <span
+            class="block"
+            [class.record]="b.record"
+            [style.height.px]="strip().blockHeight"
+          ></span>
+        }
+      </div>
+    }
+  </div>
+  <div class="months" aria-hidden="true">
+    @for (m of months(); track m.x) {
+      <span [style.left.%]="m.x">{{ m.label }}</span>
+    }
+  </div>
+</div>
+
+<div class="rest">
+  <div class="rest-header">
+    <h3>Rest between workouts</h3>
+    <span class="muted caption"
+      >Days since the previous workout. Dashed lines mark the typical rest per phase.</span
+    >
+  </div>
+  <div class="rest-chart">
+    <div class="y-axis" aria-hidden="true">
+      @for (t of scale().ticks; track t) {
+        <span [style.top.%]="scale().y(t)">{{ t }}d</span>
+      }
+    </div>
+    <div class="plot" role="img" [attr.aria-label]="restSummary()">
+      @for (t of scale().ticks; track t) {
+        <div class="gridline" [style.top.%]="scale().y(t)"></div>
+      }
+      @for (p of phases(); track p.from) {
+        @if (p.restY !== null) {
+          <div
+            class="typical"
+            [style.left.%]="p.x"
+            [style.width.%]="p.width"
+            [style.top.%]="p.restY"
+          >
+            <span>~{{ p.typicalRestDays }} d</span>
+          </div>
+        }
+      }
+      @for (r of rests(); track r.date) {
+        <span
+          class="dot"
+          [class.break]="r.isBreak"
+          [style.left.%]="r.x"
+          [style.top.%]="r.y"
+          [attr.title]="
+            (r.date | date: 'mediumDate') + ': ' + r.days + ' days since the previous workout'
+          "
+        ></span>
+        @if (r.isBreak) {
+          <span class="break-label" [class.flip]="r.x > 75" [style.left.%]="r.x" [style.top.%]="r.y"
+            >{{ r.days }} d break</span
+          >
+        }
+      }
+    </div>
+  </div>
+</div>
