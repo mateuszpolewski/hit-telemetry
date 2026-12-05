@@ -1,10 +1,11 @@
 /*
  * Instrument-panel theme: cool slate surfaces, hairline borders, one phosphor-teal signal colour like an
- * oscilloscope trace, and monospace figures so readouts line up like a data logger. Light and dark mode
- * each use their own validated steps rather than an automatic inversion.
+ * oscilloscope trace, and monospace figures so readouts line up like a data logger. Dark is the default
+ * whatever the system prefers; light is an explicit choice (core/theme.ts). Each mode uses its own validated
+ * steps rather than an automatic inversion.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
   --bg: light-dark(#dfe6e5, #050b0b);
   --surface: light-dark(#edf2f1, #0b1414);
@@ -41,6 +42,10 @@
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 *,
