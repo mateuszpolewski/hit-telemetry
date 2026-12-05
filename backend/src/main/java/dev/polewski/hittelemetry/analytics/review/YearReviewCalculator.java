@@ -7,7 +7,6 @@ import dev.polewski.hittelemetry.analytics.review.YearReview.Gain;
 import dev.polewski.hittelemetry.analytics.review.YearReview.Plateaus;
 import dev.polewski.hittelemetry.analytics.review.YearReview.Stalled;
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -62,12 +61,15 @@ final class YearReviewCalculator {
                 tutSeconds));
     }
 
-    /** Exercises with the largest relative e1RM gain over the year, from their first rated session in it. */
+    /**
+     * Exercises with the largest e1RM gain in kilograms over the year, from their first rated session in it. Absolute
+     * rather than relative, so a light exercise's large percentage does not outrank real strength gains.
+     */
     private static List<Gain> gains(int year, List<History> histories) {
         return histories.stream()
                 .map(h -> gain(year, h))
                 .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(YearReviewCalculator::relativeGain).reversed()
+                .sorted(Comparator.comparing(YearReviewCalculator::increase).reversed()
                         .thenComparing(Gain::name, String.CASE_INSENSITIVE_ORDER))
                 .limit(MAX_GAINS)
                 .toList();
@@ -88,8 +90,8 @@ final class YearReviewCalculator {
                 : null;
     }
 
-    private static BigDecimal relativeGain(Gain gain) {
-        return gain.bestE1rmKg().subtract(gain.firstE1rmKg()).divide(gain.firstE1rmKg(), MathContext.DECIMAL64);
+    private static BigDecimal increase(Gain gain) {
+        return gain.bestE1rmKg().subtract(gain.firstE1rmKg());
     }
 
     /** Records in {@code year} that came after at least {@link ExerciseHistories#PLATEAU_SESSIONS} sessions without one. */

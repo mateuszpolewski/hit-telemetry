@@ -64,15 +64,21 @@ class YearReviewCalculatorTest {
     }
 
     @Test
-    void ranksGainsWithinTheYearByRelativeIncrease() {
-        var legPress = history("Leg press", null, "200", "-", "-", "-", "-", "-", "-", "-", "-", "100", "120*", "110");
+    void ranksGainsWithinTheYearByIncreaseInKilograms() {
+        var legPress = history("Leg press", null, "200", "220*");
         var curl = history("Curl", null, "30", "36*");
         var calf = history("Calf raise", null, "80", "80");
         var squat = history("Squat", null, "150");
 
-        var gains = review(2025, curl, calf, squat).gains();
+        assertThat(review(2025, curl, calf, squat, legPress).gains()).containsExactly(
+                new Gain(legPress.exerciseId(), "Leg press", new BigDecimal("200"), new BigDecimal("220")),
+                new Gain(curl.exerciseId(), "Curl", new BigDecimal("30"), new BigDecimal("36")));
+    }
 
-        assertThat(gains).containsExactly(new Gain(curl.exerciseId(), "Curl", new BigDecimal("30"), new BigDecimal("36")));
+    @Test
+    void measuresGainsFromTheFirstRatedSessionOfTheYear() {
+        var legPress = history("Leg press", null, "200", "-", "-", "-", "-", "-", "-", "-", "-", "100", "120*", "110");
+
         assertThat(review(2026, legPress).gains())
                 .containsExactly(new Gain(legPress.exerciseId(), "Leg press", new BigDecimal("100"), new BigDecimal("120")));
     }
