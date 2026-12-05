@@ -1,0 +1,235 @@
+:host {
+  --rhythm-workout: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  --y-axis-width: 1.75rem;
+  --y-axis-gap: 0.5rem;
+  gap: 1.25rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.caption {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+}
+
+.swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+
+  &.workout {
+    background: var(--rhythm-workout);
+  }
+
+  &.record {
+    background: var(--accent);
+  }
+
+  &.off {
+    border: 1px dashed var(--warning);
+  }
+}
+
+/* Phases, weeks, months and rests share one January – December axis. */
+.axis-area {
+  display: grid;
+  gap: 0.375rem;
+  /* Indented by the rest chart's day scale and gap, so weeks sit right above their rests. */
+  padding-left: calc(var(--y-axis-width) + var(--y-axis-gap));
+}
+
+.phases,
+.strip,
+.months {
+  position: relative;
+}
+
+.phases {
+  height: 1.75rem;
+}
+
+.phase {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0.3rem 0.25rem 0 0;
+  border-top: 2px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strip {
+  height: 34px;
+}
+
+.week {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 0 1px;
+
+  &.off::before {
+    content: '';
+    position: absolute;
+    inset: 0 1px;
+    border: 1px dashed var(--warning);
+    border-radius: 2px;
+    opacity: 0.8;
+  }
+}
+
+.block {
+  border-radius: 2px;
+  background: var(--rhythm-workout);
+
+  &.record {
+    background: var(--accent);
+  }
+}
+
+.months {
+  height: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-muted);
+
+  span {
+    position: absolute;
+  }
+}
+
+.rest {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rest-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  h3 {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .caption {
+    margin: 0;
+  }
+}
+
+.rest-chart {
+  display: grid;
+  grid-template-columns: var(--y-axis-width) minmax(0, 1fr);
+  gap: var(--y-axis-gap);
+  height: 9.5rem;
+}
+
+.y-axis {
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-muted);
+
+  span {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+  }
+}
+
+.plot {
+  position: relative;
+  border-left: 1px solid var(--axis);
+  border-bottom: 1px solid var(--axis);
+}
+
+.gridline {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--grid);
+}
+
+.typical {
+  position: absolute;
+  border-top: 2px dashed var(--accent);
+
+  span {
+    position: absolute;
+    left: 0.375rem;
+    bottom: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--accent-text);
+  }
+}
+
+.dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+
+  &.break {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: var(--warning);
+  }
+}
+
+.break-label {
+  position: absolute;
+  margin: -0.45rem 0 0 0.625rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--warning);
+  white-space: nowrap;
+
+  /* Near the right edge the label goes to the left of its dot so it never leaves the chart. */
+  &.flip {
+    margin-left: -0.625rem;
+    transform: translateX(-100%);
+  }
+}

@@ -10,8 +10,8 @@ working set taken to momentary muscular failure. Upload the workout history expo
 app, and HIT Telemetry ingests it idempotently, normalizes exercise names, computes estimated one-rep max
 (e1RM) and time under tension (TUT), and exposes progression data for a dashboard.
 
-> **Status:** ingestion, progression analytics and all three screens (import, progress dashboard,
-> session editor) are complete and tested end to end — see [Roadmap](#roadmap).
+> **Status:** ingestion, progression analytics, the three core screens (import, progress dashboard,
+> session editor) and a year in review are complete and tested end to end — see [Roadmap](#roadmap).
 
 ## How an import works
 
@@ -151,6 +151,8 @@ curl -s localhost:8080/api/imports/<job-id>
 | `GET` | `/api/sessions/{id}` | One workout session with all its sets |
 | `PATCH` | `/api/sessions/{id}` | Replace post-workout notes (`{"notes": "..."}`; blank clears) |
 | `PATCH` | `/api/sets/{id}` | Replace a set's time under tension (`{"tutSeconds": 90}`; `null` clears, max 3600) |
+| `GET` | `/api/year-reviews` | Years with workouts, most recent first |
+| `GET` | `/api/year-reviews/{year}` | Year in review: weekly rhythm, frequency phases, rests, e1RM gains, records and plateaus |
 
 All errors are returned as RFC 9457 `application/problem+json`.
 
@@ -158,6 +160,12 @@ All errors are returned as RFC 9457 `application/problem+json`.
 personal record when its e1RM beats every earlier session; the first session is the baseline. Because HIT
 aims to progress almost every workout, three consecutive sessions without a new record mark the exercise
 as a **plateau**. Import jobs whose file never arrives are failed automatically once the upload link expires.
+
+**Year in review.** HIT is low-frequency (one or two workouts a week), so regularity is measured per week,
+not per day: weeks trained, the longest run of weeks with a workout, and the rest before each workout.
+Frequency phases (for example twice a week, later once a week) come from a 4-week window over the weekly
+counts, and each phase reports its typical rest and how often a workout set a record. Rests of two weeks
+or more count as breaks. Records and plateaus are judged as they stood at the end of the year.
 
 **Edits survive re-imports.** Editing TUT or notes never changes a set's row hash, so importing the same
 CSV again still counts those rows as duplicates and leaves your edits in place.
@@ -227,6 +235,7 @@ After applying, point the backend's `JWT_ISSUER_URI` at the `jwt_issuer_uri` out
 - [x] Angular progress dashboard: e1RM / weight / TUT charts, PR markers, plateau alerts, table view
 - [x] Session detail drawer: edit TUT and post-workout notes
 - [x] Sign-in: OpenID Connect with PKCE, Keycloak locally and Cognito on AWS
+- [x] Year in review: weekly training rhythm, frequency phases, e1RM gains, records and plateaus
 
 ## License
 

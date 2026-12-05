@@ -1,0 +1,211 @@
+@if (years.error(); as error) {
+  <div class="alert" role="alert">
+    Could not load your training years. {{ describe(error) }}
+    <button type="button" (click)="years.reload()">Retry</button>
+  </div>
+} @else if (!years.hasValue()) {
+  <p class="muted">Loading…</p>
+} @else if (years.value().length === 0) {
+  <section class="empty">
+    <h1>No training data yet</h1>
+    <p class="muted">Import your workout history to see your year in review.</p>
+    <a class="button" routerLink="/imports">Import a CSV</a>
+  </section>
+} @else {
+  <header class="page-header">
+    <div class="title">
+      <span class="label">Year in review</span>
+      <h1>Your {{ selectedYear() }}</h1>
+      @if (view(); as v) {
+        <p class="muted range">
+          {{ v.review.firstWorkout | date: 'MMM d' }} –
+          {{ v.review.lastWorkout | date: 'MMM d, y' }} · {{ v.review.workouts }}
+          {{ v.review.workouts === 1 ? 'workout' : 'workouts' }}
+        </p>
+      }
+    </div>
+    <nav class="years" aria-label="Year">
+      @for (y of years.value(); track y) {
+        <a
+          [routerLink]="['/review', y]"
+          [class.selected]="y === selectedYear()"
+          [attr.aria-current]="y === selectedYear() ? 'page' : null"
+          >{{ y }}</a
+        >
+      }
+    </nav>
+  </header>
+
+  @if (review.error(); as error) {
+    <div class="alert" role="alert">
+      Could not load {{ selectedYear() }}. {{ describe(error) }}
+      <button type="button" (click)="review.reload()">Retry</button>
+    </div>
+  } @else if (view(); as v) {
+    <div class="content" [class.stale]="review.isLoading()" [attr.aria-busy]="review.isLoading()">
+      <dl class="stats">
+        <div class="stat">
+          <dt class="label">Workouts</dt>
+          <dd class="stat-value">{{ v.review.workouts }}</dd>
+          <dd class="stat-note" [class.up]="(v.workoutChange ?? 0) > 0">
+            @if (v.workoutChange !== null) {
+              {{ v.workoutChange >= 0 ? '+' : '−'
+              }}{{ v.workoutChange < 0 ? -v.workoutChange : v.workoutChange }} vs
+              {{ v.review.year - 1 }}
+            } @else {
+              first year
+            }
+          </dd>
+        </div>
+        <div class="stat">
+          <dt class="label">Weeks trained</dt>
+          <dd class="stat-value">
+            {{ v.review.rhythm.weeksTrained }}
+            <span class="unit">/ {{ v.review.rhythm.weeksTracked }}</span>
+          </dd>
+          <dd class="stat-note">
+            {{ v.review.rhythm.weeksTrained / v.review.rhythm.weeksTracked | percent }} of weeks
+          </dd>
+        </div>
+        <div class="stat">
+          <dt class="label">Typical rest now</dt>
+          <dd class="stat-value">
+            {{ v.current?.typicalRestDays ?? '—' }} <span class="unit">days</span>
+          </dd>
+          <dd class="stat-note">
+            @if (v.earlier && v.earlier.typicalRestDays !== null) {
+              was {{ v.earlier.typicalRestDays }} d until {{ v.earlier.to | date: 'MMM d' }}
+            } @else {
+              median between workouts
+            }
+          </dd>
+        </div>
+        <div class="stat">
+          <dt class="label">Longest streak</dt>
+          <dd class="stat-value">
+            {{ v.review.rhythm.longestStreakWeeks }} <span class="unit">wk</span>
+          </dd>
+          <dd class="stat-note">weeks with a workout</dd>
+        </div>
+        <div class="stat">
+          <dt class="label">Records</dt>
+          <dd class="stat-value">{{ v.review.records }}</dd>
+          <dd class="stat-note">
+            set in {{ v.review.workoutsWithRecord / v.review.workouts | percent }} of workouts
+          </dd>
+        </div>
+      </dl>
+
+      <app-rhythm-chart class="panel" [year]="v.review.year" [rhythm]="v.review.rhythm" />
+
+      <div class="columns">
+        <section class="panel gains" aria-labelledby="gains-heading">
+          <h2 id="gains-heading">Biggest e1RM gains</h2>
+          @if (v.gains.length === 0) {
+            <p class="muted">No exercise beat its first e1RM of the year yet.</p>
+          } @else {
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Exercise</th>
+                    <th scope="col" class="num">First</th>
+                    <th scope="col" class="num">Best</th>
+                    <th scope="col" class="num">Change</th>
+                    <th scope="col">
+                      <span class="visually-hidden">Relative to the largest gain</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of v.gains; track g.exerciseId) {
+                    <tr>
+                      <td>
+                        <a class="exercise-link" [routerLink]="['/progress', g.exerciseId]">{{
+                          g.name
+                        }}</a>
+                      </td>
+                      <td class="num muted">{{ g.firstE1rmKg | number: '1.0-1' }} kg</td>
+                      <td class="num">{{ g.bestE1rmKg | number: '1.0-1' }} kg</td>
+                      <td class="num up">+{{ g.change | number: '1.0-1' }}</td>
+                      <td class="relative">
+                        <span class="bar"><span [style.width.%]="g.bar"></span></span>
+                        <span class="num muted">+{{ g.relative | percent }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <div class="side">
+          <section class="panel" aria-labelledby="phase-records-heading">
+            <h2 id="phase-records-heading">Records by phase</h2>
+            @for (p of v.phases; track p.from) {
+              <div class="phase-rate">
+                <div class="phase-rate-head">
+                  <span
+                    >{{ p.perWeek }}× / week
+                    <span class="muted"
+                      >· {{ p.from | date: 'MMM d' }} – {{ p.to | date: 'MMM d' }}</span
+                    ></span
+                  >
+                  <span class="mono">{{ p.rate | percent }}</span>
+                </div>
+                <span class="bar"><span [style.width.%]="p.rateBar"></span></span>
+                <span class="muted small mono">
+                  {{ p.recordWorkouts }} of {{ p.workouts }} workouts set a record
+                </span>
+              </div>
+            }
+          </section>
+
+          <section class="panel" aria-labelledby="plateaus-heading">
+            <h2 id="plateaus-heading">
+              Plateaus
+              <span class="muted"
+                >· {{ v.review.plateaus.broken }} broken,
+                {{ v.review.plateaus.open.length }} open</span
+              >
+            </h2>
+            @for (s of v.review.plateaus.open; track s.exerciseId) {
+              <a class="stalled" [routerLink]="['/progress', s.exerciseId]">
+                <span>{{ s.name }}</span>
+                <span class="mono"
+                  >since {{ s.lastRecordDate | date: 'MMM d' }} ·
+                  {{ s.sessionsSinceRecord }} sessions</span
+                >
+              </a>
+            } @empty {
+              <p class="muted small">No exercise ended the year on a plateau.</p>
+            }
+            <div class="tut">
+              @if (v.tutMinutes !== null) {
+                <span class="muted">Total time under tension</span>
+                <span class="mono">{{ v.tutMinutes }} min</span>
+              } @else {
+                <span class="muted small"
+                  >No time under tension recorded this year. Add it per set in the session
+                  drawer.</span
+                >
+              }
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <p class="muted small">
+        Records and plateaus follow the progress dashboard's rules, as they stood at the end of the
+        year. Sets marked “not performed” are left out.
+        @if (v.review.startsAtFirstWorkout) {
+          {{ v.review.year }} starts at your first imported workout on
+          {{ v.review.firstWorkout | date: 'MMM d' }}.
+        }
+      </p>
+    </div>
+  } @else {
+    <p class="muted">Loading {{ selectedYear() }}…</p>
+  }
+}
