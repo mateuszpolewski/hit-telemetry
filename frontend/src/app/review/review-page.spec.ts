@@ -45,7 +45,10 @@ const review2026: YearReview = {
       },
     ],
   },
-  gains: [{ exerciseId: 'leg', name: 'Leg Press', firstE1rmKg: 100, bestE1rmKg: 120 }],
+  gains: [
+    { exerciseId: 'leg', name: 'Leg Press', firstE1rmKg: 100, bestE1rmKg: 120 },
+    { exerciseId: 'curl', name: 'Curl', firstE1rmKg: 5, bestE1rmKg: 15 },
+  ],
   plateaus: {
     broken: 2,
     open: [
@@ -95,7 +98,11 @@ describe('ReviewPage', () => {
     expect(element.querySelectorAll('.week.off')).toHaveLength(1);
     expect(element.querySelectorAll('.block.record')).toHaveLength(1);
     expect(text('.break-label')).toBe('21 d break');
-    expect(text('.gains tbody')).toContain('+20%');
+    const bars = [...element.querySelectorAll<HTMLElement>('.gains .bar span')].map(
+      (b) => b.style.width,
+    );
+    expect(bars).toEqual(['100%', '50%']);
+    expect(text('.gains tbody')).toContain('+200%');
     expect(text('.stalled')).toContain('Curl');
     expect(text('.tut')).toContain('No time under tension');
   });

@@ -45,20 +45,16 @@ export class ReviewPage {
     }
     const phases = review.rhythm.phases.map((p) => ({ ...p, rate: recordRate(p) }));
     const topRate = Math.max(0.01, ...phases.map((p) => p.rate));
-    const topGain = Math.max(0.01, ...review.gains.map((g) => g.bestE1rmKg / g.firstE1rmKg - 1));
+    const topGain = Math.max(0.01, ...review.gains.map((g) => g.bestE1rmKg - g.firstE1rmKg));
     return {
       review,
       phases: phases.map((p) => ({ ...p, rateBar: (p.rate / topRate) * 100 })),
       current: phases.at(-1),
       earlier: phases.length > 1 ? phases.at(-2) : undefined,
+      // Ranked by kilograms gained, so the bar shows kilograms; the percentage is printed beside it.
       gains: review.gains.map((g) => {
-        const relative = g.bestE1rmKg / g.firstE1rmKg - 1;
-        return {
-          ...g,
-          change: g.bestE1rmKg - g.firstE1rmKg,
-          relative,
-          bar: (relative / topGain) * 100,
-        };
+        const change = g.bestE1rmKg - g.firstE1rmKg;
+        return { ...g, change, relative: change / g.firstE1rmKg, bar: (change / topGain) * 100 };
       }),
       workoutChange:
         review.previousYearWorkouts === null ? null : review.workouts - review.previousYearWorkouts,
