@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 
 import dev.polewski.hittelemetry.analytics.ImportSummary;
 import dev.polewski.hittelemetry.analytics.WorkoutSetImporter;
+import dev.polewski.hittelemetry.ingestion.csv.FileContents;
+import dev.polewski.hittelemetry.ingestion.csv.SourceFormat;
 import io.awspring.cloud.s3.S3Resource;
 import io.awspring.cloud.s3.S3Template;
 import java.io.ByteArrayInputStream;
@@ -17,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,7 +70,9 @@ class ImportProcessorTest {
 
         processor.process(KEY, 1);
 
-        assertThat(job.status()).isEqualTo(new ImportStatus.Completed(2, 1, 1, NOW));
+        assertThat(job.status()).isEqualTo(new ImportStatus.Completed(2, 1, 1,
+                new FileContents(SourceFormat.HIT_TELEMETRY, LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 14)),
+                NOW));
     }
 
     @Test
@@ -110,7 +115,7 @@ class ImportProcessorTest {
     @Test
     void skipsRedeliveryOfFinishedJob() {
         job.start();
-        job.complete(2, 2, 0, NOW);
+        job.complete(2, 2, 0, new FileContents(SourceFormat.GENERIC, null, null), NOW);
 
         processor.process(KEY, 2);
 

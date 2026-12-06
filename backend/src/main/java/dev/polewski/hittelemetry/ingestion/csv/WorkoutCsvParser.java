@@ -29,8 +29,8 @@ import org.jspecify.annotations.Nullable;
  * Parses workout-history CSV exports into {@link NewWorkoutSet}s. Columns are matched by
  * case/punctuation-insensitive header aliases, so exports from common tracking apps (Strong, Hevy,
  * FitNotes) and the canonical HIT Telemetry format are all accepted. A per-row weight unit column
- * (FitNotes' {@code Weight Unit}) overrides the unit of the generic weight column. Any malformed row fails the whole file:
- * imports are all-or-nothing.
+ * (FitNotes' {@code Weight Unit}) overrides the unit of the generic weight column. The source app is recognized
+ * from the header too ({@link SourceFormat}). Any malformed row fails the whole file: imports are all-or-nothing.
  */
 public final class WorkoutCsvParser {
 
@@ -75,6 +75,9 @@ public final class WorkoutCsvParser {
                 throw new CsvImportException("File is empty");
             }
             var columns = resolveColumns(header);
+            var format = SourceFormat.detect(Arrays.stream(header)
+                    .map(WorkoutCsvParser::normalizeHeader)
+                    .collect(Collectors.toSet()));
             var setCounters = new HashMap<String, Integer>();
             var sets = new ArrayList<NewWorkoutSet>();
             int totalRows = 0;
@@ -91,7 +94,7 @@ public final class WorkoutCsvParser {
                     sets.add(set);
                 }
             }
-            return new ParsedWorkoutLog(totalRows, sets);
+            return new ParsedWorkoutLog(format, totalRows, sets);
         } catch (CsvException e) {
             throw new CsvImportException("Malformed CSV at line %d".formatted(e.getLineNumber()), e);
         } catch (IOException e) {

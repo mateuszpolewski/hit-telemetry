@@ -27,6 +27,7 @@ class WorkoutCsvParserTest {
                 2026-03-14,Pullover,60.5,10,,false,
                 """);
 
+        assertThat(log.format()).isEqualTo(SourceFormat.HIT_TELEMETRY);
         assertThat(log.totalRows()).isEqualTo(2);
         assertThat(log.sets()).hasSize(2);
         var legPress = log.sets().getFirst();
@@ -191,5 +192,54 @@ class WorkoutCsvParserTest {
                 .isInstanceOf(CsvImportException.class)
                 .hasMessageStartingWith("Line 3:")
                 .hasMessageContaining(parts[1]);
+    }
+
+    @Test
+    void recognizesTheExportingAppFromTheHeaderAlone() {
+        assertThat(parse("""
+                Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+                2026-03-14 18:30:00,HIT A,40m,Leg Press,1,140,8,0,0,,,
+                """).format()).isEqualTo(SourceFormat.STRONG);
+        assertThat(parse("""
+                "title","start_time","exercise_title","set_index","set_type","weight_kg","reps"
+                "HIT B","14 Mar 2026, 18:30","Chest Press","0","normal","82.5","7"
+                """).format()).isEqualTo(SourceFormat.HEVY);
+        assertThat(parse("""
+                Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time
+                2026-03-14,Leg Press,Legs,140.0,kgs,8,,,
+                """).format()).isEqualTo(SourceFormat.FITNOTES);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Date,Exercise,Weight,Reps",
+            "date,exercise,weight_kg,reps,rpe",
+            "Date,Exercise,Category,Weight,Reps",
+    })
+    void callsAFileGenericWhenNoAppIsClearlyRecognized(String header) {
+        assertThat(parse(header + "\n").format()).isEqualTo(SourceFormat.GENERIC);
+    }
+
+    @Test
+    void summarizesTheSpanOfWorkoutsInTheFile() {
+        var log = parse("""
+                date,exercise,weight_kg,reps
+                2026-03-17,Leg Press,142.5,8
+                2025-11-02,Leg Press,120,8
+                2026-01-09,Pullover,60,10
+                """);
+
+        assertThat(log.contents()).isEqualTo(new FileContents(SourceFormat.HIT_TELEMETRY,
+                LocalDate.of(2025, 11, 2), LocalDate.of(2026, 3, 17)));
+    }
+
+    @Test
+    void hasNoSpanWhenNothingWasImportable() {
+        var log = parse("""
+                Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time
+                2026-03-14,Treadmill,Cardio,,,,1.5,km,00:10:00
+                """);
+
+        assertThat(log.contents()).isEqualTo(new FileContents(SourceFormat.FITNOTES, null, null));
     }
 }

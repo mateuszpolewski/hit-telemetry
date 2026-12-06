@@ -1,6 +1,8 @@
 package dev.polewski.hittelemetry.ingestion;
 
+import dev.polewski.hittelemetry.ingestion.csv.FileContents;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 /** Lifecycle of an import job: PENDING -> PROCESSING -> COMPLETED | FAILED. */
 sealed interface ImportStatus {
@@ -9,7 +11,9 @@ sealed interface ImportStatus {
 
     record Processing() implements ImportStatus {}
 
-    record Completed(int totalRows, int insertedRows, int duplicateRows, Instant completedAt) implements ImportStatus {}
+    /** @param contents what the file held; null for jobs completed before it was recorded */
+    record Completed(int totalRows, int insertedRows, int duplicateRows, @Nullable FileContents contents,
+            Instant completedAt) implements ImportStatus {}
 
     record Failed(String errorMessage, Instant completedAt) implements ImportStatus {}
 

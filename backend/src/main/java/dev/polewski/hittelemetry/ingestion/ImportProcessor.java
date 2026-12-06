@@ -89,9 +89,10 @@ class ImportProcessor {
             return;
         }
         var summary = workoutSetImporter.importSets(job.userId(), job.getId(), workoutLog.sets());
-        job.complete(workoutLog.totalRows(), summary.inserted(), summary.duplicates(), clock.instant());
-        log.info("Import job {} completed: {} rows, {} inserted, {} duplicates", job.getId(),
-                workoutLog.totalRows(), summary.inserted(), summary.duplicates());
+        job.complete(workoutLog.totalRows(), summary.inserted(), summary.duplicates(), workoutLog.contents(),
+                clock.instant());
+        log.info("Import job {} completed: {} file, {} rows, {} inserted, {} duplicates", job.getId(),
+                workoutLog.format(), workoutLog.totalRows(), summary.inserted(), summary.duplicates());
     }
 
     private void fail(String s3Key, String reason) {
