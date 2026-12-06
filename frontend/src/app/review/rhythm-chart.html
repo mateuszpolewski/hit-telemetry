@@ -21,7 +21,7 @@
           p.perWeek + '× / week · ' + (p.from | date: 'MMM d') + ' – ' + (p.to | date: 'MMM d')
         "
       >
-        <span class="rate">{{ p.perWeek }}× / week</span>
+        <span class="rate">{{ p.perWeek }}×<span class="per-week"> / week</span></span>
         <span class="muted">· {{ p.from | date: 'MMM d' }} – {{ p.to | date: 'MMM d' }}</span>
       </div>
     }
