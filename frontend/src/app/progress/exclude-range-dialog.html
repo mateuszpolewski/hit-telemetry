@@ -18,14 +18,28 @@
 
         <fieldset class="mode">
           <legend class="visually-hidden">Action</legend>
-          <label>
-            <input type="radio" value="exclude" [formField]="rangeForm.mode" />
-            Mark as not performed
-          </label>
-          <label>
-            <input type="radio" value="include" [formField]="rangeForm.mode" />
-            Count as performed again
-          </label>
+          @for (option of modes; track option.value) {
+            @let off = unavailable(option.value);
+            <label [class.unavailable]="off">
+              <input
+                type="radio"
+                name="mode"
+                [value]="option.value"
+                [checked]="mode() === option.value"
+                [disabled]="off"
+                (change)="mode.set(option.value)"
+              />
+              <span>
+                {{ option.label }}
+                @if (inRange().length > 0) {
+                  <span class="count">({{ counts()[option.value] }})</span>
+                }
+                @if (off) {
+                  <span class="reason">— {{ option.unavailableReason }}</span>
+                }
+              </span>
+            </label>
+          }
         </fieldset>
 
         <div class="dates">
@@ -67,7 +81,7 @@
             <p class="summary">
               {{ inRange().length }} {{ inRange().length === 1 ? 'session' : 'sessions' }} in range
               · <strong>{{ changing() }}</strong> will
-              {{ model().mode === 'exclude' ? 'be excluded' : 'count again' }}
+              {{ mode() === 'exclude' ? 'be excluded' : 'count again' }}
             </p>
             <ul class="sessions">
               @for (session of inRange(); track session.sessionId) {
@@ -97,7 +111,7 @@
           >
             @if (rangeForm().submitting()) {
               Applying…
-            } @else if (model().mode === 'exclude') {
+            } @else if (mode() === 'exclude') {
               Exclude {{ changing() }} {{ changing() === 1 ? 'session' : 'sessions' }}
             } @else {
               Restore {{ changing() }} {{ changing() === 1 ? 'session' : 'sessions' }}

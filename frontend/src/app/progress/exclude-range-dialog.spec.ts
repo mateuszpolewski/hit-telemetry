@@ -129,6 +129,40 @@ describe('ExcludeRangeDialog', () => {
     await vi.waitFor(() => expect(events).toContain('closed'));
   });
 
+  function radio(mode: 'exclude' | 'include'): HTMLInputElement {
+    return element.querySelector<HTMLInputElement>(`input[value=${mode}]`)!;
+  }
+
+  it('offers both actions with their counts for a mixed range', async () => {
+    await pick('2026-03-10', '2026-03-24');
+
+    expect(radio('exclude').disabled).toBe(false);
+    expect(radio('include').disabled).toBe(false);
+    expect(radio('exclude').checked).toBe(true);
+    const labels = [...element.querySelectorAll('.mode label')].map((l) => l.textContent!.replace(/\s+/g, ' ').trim());
+    expect(labels).toEqual(['Mark as not performed (2)', 'Count as performed again (1)']);
+  });
+
+  it('disables counting again when nothing in range is excluded', async () => {
+    await pick('2026-03-03', '2026-03-10');
+
+    expect(radio('include').disabled).toBe(true);
+    expect(element.querySelector('.mode')!.textContent).toContain('nothing excluded in this range');
+    expect(radio('exclude').checked).toBe(true);
+  });
+
+  it('switches to counting again when the whole range is already excluded', async () => {
+    await pick('2026-03-17', '2026-03-17');
+
+    expect(radio('exclude').disabled).toBe(true);
+    expect(radio('include').checked).toBe(true);
+    expect(element.querySelector('.mode')!.textContent).toContain('all already excluded');
+    expect(applyButton().textContent!.trim()).toBe('Restore 1 session');
+
+    await pick('2026-03-03', '2026-03-10');
+    expect(radio('exclude').checked).toBe(true);
+  });
+
   it('rejects a range that ends before it starts', async () => {
     await pick('2026-03-24', '2026-03-10');
 
@@ -136,10 +170,12 @@ describe('ExcludeRangeDialog', () => {
     expect(applyButton().disabled).toBe(true);
   });
 
-  it('cannot apply when nothing in range would change', async () => {
-    await pick('2026-03-17', '2026-03-17');
+  it('cannot apply when the range has no sessions', async () => {
+    await pick('2026-03-11', '2026-03-16');
 
-    expect(element.querySelector('.summary')!.textContent).toMatch(/1 session in range\s*·\s*0 will/);
+    expect(element.querySelector('.preview')!.textContent).toContain('No sessions of this exercise in that range');
+    expect(radio('exclude').disabled).toBe(false);
+    expect(radio('include').disabled).toBe(false);
     expect(applyButton().disabled).toBe(true);
   });
 

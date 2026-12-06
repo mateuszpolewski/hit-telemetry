@@ -22,7 +22,6 @@ type Mode = 'exclude' | 'include';
 interface RangeForm {
   from: string;
   to: string;
-  mode: Mode;
 }
 
 export interface RangeApplied {
@@ -49,11 +48,16 @@ export class ExcludeRangeDialog {
   readonly closed = output<void>();
   readonly applied = output<RangeApplied>();
 
+  protected readonly modes: readonly { value: Mode; label: string; unavailableReason: string }[] = [
+    { value: 'exclude', label: 'Mark as not performed', unavailableReason: 'all already excluded' },
+    { value: 'include', label: 'Count as performed again', unavailableReason: 'nothing excluded in this range' },
+  ];
+
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly model = linkedSignal<ExerciseProgression | null, RangeForm>({
     source: this.exercise,
-    computation: () => ({ from: '', to: '', mode: 'exclude' }),
+    computation: () => ({ from: '', to: '' }),
   });
   protected readonly rangeForm = form(this.model, (path) => {
     required(path.from, { message: 'Pick the first date' });
@@ -75,11 +79,36 @@ export class ExcludeRangeDialog {
     return (this.exercise()?.sessions ?? []).filter((s) => s.date >= from && s.date <= to);
   });
 
-  /** Sessions whose flag would actually change. */
-  protected readonly changing = computed(() => {
-    const performed = this.model().mode === 'include';
-    return this.inRange().filter((s) => s.performed !== performed).length;
+  /** How many sessions in range each action would change. */
+  protected readonly counts = computed<Record<Mode, number>>(() => {
+    const excluded = this.inRange().filter((s) => !s.performed).length;
+    return { exclude: this.inRange().length - excluded, include: excluded };
   });
+
+  /**
+   * The chosen action. Starts as exclude for each opened exercise and switches by itself when the
+   * range has nothing for the current action but something for the other (e.g. a range that was
+   * excluded before selects "count again").
+   */
+  protected readonly mode = linkedSignal<
+    { exercise: ExerciseProgression | null; counts: Record<Mode, number> },
+    Mode
+  >({
+    source: () => ({ exercise: this.exercise(), counts: this.counts() }),
+    computation: ({ exercise, counts }, previous) => {
+      const current = previous && previous.source.exercise === exercise ? previous.value : 'exclude';
+      const other: Mode = current === 'exclude' ? 'include' : 'exclude';
+      return counts[current] === 0 && counts[other] > 0 ? other : current;
+    },
+  });
+
+  /** An action is unavailable only when the range has sessions but none it would change. */
+  protected unavailable(mode: Mode): boolean {
+    return this.inRange().length > 0 && this.counts()[mode] === 0;
+  }
+
+  /** Sessions whose flag would actually change. */
+  protected readonly changing = computed(() => this.counts()[this.mode()]);
 
   protected readonly applyError = signal<string | null>(null);
 
@@ -103,7 +132,8 @@ export class ExcludeRangeDialog {
     }
     this.applyError.set(null);
     void submit(this.rangeForm, async () => {
-      const { from, to, mode } = this.model();
+      const { from, to } = this.model();
+      const mode = this.mode();
       try {
         const result = await this.api.setPerformedInRange(exercise.id, {
           from,
