@@ -11,7 +11,32 @@ app, and HIT Telemetry ingests it idempotently, normalizes exercise names, compu
 (e1RM) and time under tension (TUT), and exposes progression data for a dashboard.
 
 > **Status:** ingestion, progression analytics, the three core screens (import, progress dashboard,
-> session editor) and a year in review are complete and tested end to end — see [Roadmap](#roadmap).
+> session editor), a year in review and data-cleanup tools are complete and tested end to end — see
+> [Roadmap](#roadmap).
+
+## What it does
+
+- **Import** — drop a CSV from Strong, Hevy, FitNotes or the [canonical format](#csv-format). The file
+  goes straight to S3, a worker processes it in the background, and the job list shows which app the file
+  came from, the span of workouts it holds and how many sets were new or already known.
+- **Progress** — per exercise: e1RM, working weight and time under tension over time on charts that share
+  one crosshair, personal records marked, and a trend badge: *progressing*, *plateau* (no record in three
+  sessions), or *inactive* (not trained for six weeks before your latest workout, i.e. dropped or swapped).
+  Every value is also available as a table.
+- **Session drawer** — open any workout from a chart or the table to see every set of that day, with the
+  exercise you came from highlighted. Add time under tension per set and post-workout notes, or mark a set
+  as *not performed*.
+- **Clean up copied workouts** — tracking apps make it easy to copy last week's workout forward and never
+  fix it. HIT Telemetry flags runs of ten or more sessions whose sets are identical down to the drop set,
+  and offers to exclude them in one step, or to dismiss the hint when the workouts were real. Any date
+  range can also be excluded by hand. Excluded sessions stay visible but stop counting toward records,
+  plateaus and the year in review.
+- **Year in review** — workouts and weeks trained, longest streak, typical rest, a weekly rhythm chart with
+  automatically detected frequency phases (e.g. twice a week, later once a week), the biggest e1RM gains,
+  records per phase, and the plateaus still open at year end.
+
+The interface is dark by default with a light theme, works on phones, and uses view transitions and
+small motion cues that switch off when the system asks for reduced motion.
 
 ## How an import works
 
@@ -58,6 +83,9 @@ Failed messages are retried by SQS; after 3 attempts they move to a dead-letter 
   PKCE and reads its provider from a runtime `config.json`, so the same build signs in against Keycloak
   locally and Amazon Cognito on AWS. The backend validates the JWT and uses its `sub` claim as the
   tenant id. Tokens go only to the app's own API, never to the pre-signed S3 uploads.
+- **Suggest, never decide.** A genuine HIT plateau looks exactly like a copied workout: the same weight
+  for the same reps, session after session. So copy-paste detection only raises a hint, and only for runs
+  far longer than this kind of training produces naturally; excluding is always the athlete's call.
 - **Modular monolith.** `ingestion` and `analytics` are separate modules that communicate through a
   small public interface (`WorkoutSetImporter`) — no JPA entities cross the boundary.
 - **Modern Java.** Records for DTOs and value objects, a `sealed` `ImportStatus` state machine with
@@ -151,6 +179,10 @@ curl -s localhost:8080/api/imports/<job-id>
 | `GET` | `/api/sessions/{id}` | One workout session with all its sets |
 | `PATCH` | `/api/sessions/{id}` | Replace post-workout notes (`{"notes": "..."}`; blank clears) |
 | `PATCH` | `/api/sets/{id}` | Replace a set's time under tension (`{"tutSeconds": 90}`; `null` clears, max 3600) |
+| `PUT` | `/api/sets/{id}/performed` | Mark one set as performed or not (`{"performed": false}`) |
+| `PUT` | `/api/exercises/{id}/performed` | Mark every set of an exercise in a date range (`{"from", "to", "performed"}`) |
+| `GET` | `/api/copy-suggestions` | Runs of identical sessions that look copied forward |
+| `POST` | `/api/copy-suggestions/dismissals` | Stop suggesting a run the athlete confirmed as real |
 | `GET` | `/api/year-reviews` | Years with workouts, most recent first |
 | `GET` | `/api/year-reviews/{year}` | Year in review: weekly rhythm, frequency phases, rests, e1RM gains, records and plateaus |
 
@@ -159,7 +191,14 @@ All errors are returned as RFC 9457 `application/problem+json`.
 **Records and plateaus.** Each session is represented by its top set (highest e1RM). A session is a
 personal record when its e1RM beats every earlier session; the first session is the baseline. Because HIT
 aims to progress almost every workout, three consecutive sessions without a new record mark the exercise
-as a **plateau**. Import jobs whose file never arrives are failed automatically once the upload link expires.
+as a **plateau**. An exercise not trained in the six weeks before the athlete's latest workout is
+**inactive** instead: measuring from the latest workout, not from today, keeps a holiday from marking every
+exercise as dropped. Sets marked as not performed are left out of all of this. Import jobs whose file
+never arrives are failed automatically once the upload link expires.
+
+**Copy-paste suggestions.** A session is compared with the one before it on every set, drop sets
+included. Ten or more identical sessions in a row form a suggestion; the first session of the run is taken
+as the real one. The threshold is a server property (`HIT_COPY_SUGGESTIONS_MIN_RUN`).
 
 **Year in review.** HIT is low-frequency (one or two workouts a week), so regularity is measured per week,
 not per day: weeks trained, the longest run of weeks with a workout, and the rest before each workout.
@@ -167,13 +206,16 @@ Frequency phases (for example twice a week, later once a week) come from a 4-wee
 counts, and each phase reports its typical rest and how often a workout set a record. Rests of two weeks
 or more count as breaks. Records and plateaus are judged as they stood at the end of the year.
 
-**Edits survive re-imports.** Editing TUT or notes never changes a set's row hash, so importing the same
-CSV again still counts those rows as duplicates and leaves your edits in place.
+**Edits survive re-imports.** Editing TUT or notes, or marking a set as not performed, never changes its
+row hash, so importing the same CSV again still counts those rows as duplicates and leaves your edits in
+place.
 
 ## CSV format
 
 Columns are matched by name, ignoring case and punctuation, so exports from **Strong**, **Hevy**,
-**FitNotes** and the canonical format below all work. Extra columns are ignored.
+**FitNotes** and the canonical format below all work. Extra columns are ignored. The source app is
+recognized from the columns only that app exports (a file name says nothing reliable); a file that matches
+none, or more than one, is shown simply as CSV.
 
 | Column | Required | Accepted names | Notes |
 |---|---|---|---|
@@ -236,6 +278,15 @@ After applying, point the backend's `JWT_ISSUER_URI` at the `jwt_issuer_uri` out
 - [x] Session detail drawer: edit TUT and post-workout notes
 - [x] Sign-in: OpenID Connect with PKCE, Keycloak locally and Cognito on AWS
 - [x] Year in review: weekly training rhythm, frequency phases, e1RM gains, records and plateaus
+- [x] Not-performed sets, date-range exclusion and copy-paste suggestions
+- [x] Import source and workout span detection; phone layouts; motion and light/dark themes
+
+## How it was built
+
+Built by me with [Claude Code](https://claude.com/claude-code) as a pair programmer: I set the product
+direction, the domain rules (what counts as a record, a plateau or a copied workout) and the
+architecture standards in `CLAUDE.md`, tested every screen against my own training history and reviewed
+each change through a pull request with CI.
 
 ## License
 
