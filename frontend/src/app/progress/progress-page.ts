@@ -1,8 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorMessage } from '../shared/problem-detail';
+import { CopyMarker } from './copy-marker';
+import { CopySuggestionNotice } from './copy-suggestion-notice';
+import { COPY_SUGGESTIONS_URL, CopySuggestion, CopySuggestionsApi } from './copy-suggestions';
 import {
   EXERCISES_URL,
   ExerciseProgression,
@@ -17,11 +20,23 @@ import { ChartPoint, TrendChart } from './trend-chart';
 
 @Component({
   selector: 'app-progress-page',
-  imports: [DatePipe, DecimalPipe, ExcludeRangeDialog, RouterLink, SessionDrawer, TrendBadge, TrendChart],
+  imports: [
+    CopyMarker,
+    CopySuggestionNotice,
+    DatePipe,
+    DecimalPipe,
+    ExcludeRangeDialog,
+    RouterLink,
+    SessionDrawer,
+    TrendBadge,
+    TrendChart,
+  ],
   templateUrl: './progress-page.html',
   styleUrl: './progress-page.scss',
 })
 export class ProgressPage {
+  private readonly copyApi = inject(CopySuggestionsApi);
+
   /** Route parameter; without it the most recently trained exercise is shown. */
   readonly exerciseId = input<string>();
 
@@ -35,6 +50,18 @@ export class ProgressPage {
       { heading: 'Exercises', exercises: all.filter((e) => !isInactive(e)) },
       { heading: 'Not trained recently', exercises: all.filter(isInactive) },
     ].filter((group) => group.exercises.length > 0);
+  });
+
+  /** Suspected copy-paste runs; a failed load only hides them, the page works without. */
+  protected readonly copySuggestions = httpResource<CopySuggestion[]>(() => COPY_SUGGESTIONS_URL);
+
+  /** Copies awaiting review per exercise id, for the list marker. */
+  protected readonly copiesByExercise = computed(() => {
+    const counts = new Map<string, number>();
+    for (const s of this.copySuggestions.hasValue() ? this.copySuggestions.value() : []) {
+      counts.set(s.exerciseId, (counts.get(s.exerciseId) ?? 0) + s.sessionCount);
+    }
+    return counts;
   });
 
   protected readonly selectedId = computed(() => {
@@ -65,6 +92,22 @@ export class ProgressPage {
   protected readonly showTable = signal(false);
   protected readonly openSessionId = signal<string | null>(null);
   protected readonly excluding = signal(false);
+  /** Range to prefill when the exclude dialog opens from a suggestion. */
+  protected readonly excludeRange = signal<{ from: string; to: string } | null>(null);
+
+  protected readonly shownSuggestions = computed(() => {
+    const id = this.shown()?.id;
+    return (this.copySuggestions.hasValue() ? this.copySuggestions.value() : []).filter(
+      (s) => s.exerciseId === id,
+    );
+  });
+
+  protected readonly dismissing = signal<CopySuggestion | null>(null);
+  /** Failed "They're real" request, cleared when another exercise is selected. */
+  protected readonly dismissError = linkedSignal<string | undefined, string | null>({
+    source: this.selectedId,
+    computation: () => null,
+  });
 
   /** Outcome of the last range exclusion, shown until another exercise is selected. */
   protected readonly rangeMessage = linkedSignal<string | undefined, string | null>({
@@ -105,6 +148,25 @@ export class ProgressPage {
   protected onSessionSaved(): void {
     this.progression.reload();
     this.exercises.reload();
+    this.copySuggestions.reload();
+  }
+
+  protected openExclude(range: { from: string; to: string } | null = null): void {
+    this.excludeRange.set(range);
+    this.excluding.set(true);
+  }
+
+  protected async dismiss(suggestion: CopySuggestion): Promise<void> {
+    this.dismissing.set(suggestion);
+    this.dismissError.set(null);
+    try {
+      await this.copyApi.dismiss(suggestion);
+      this.copySuggestions.reload();
+    } catch (error) {
+      this.dismissError.set(`Could not save: ${errorMessage(error)}`);
+    } finally {
+      this.dismissing.set(null);
+    }
   }
 
   protected onRangeApplied({ mode, result }: RangeApplied): void {

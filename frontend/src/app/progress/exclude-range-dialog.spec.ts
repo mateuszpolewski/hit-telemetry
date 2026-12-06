@@ -163,6 +163,17 @@ describe('ExcludeRangeDialog', () => {
     expect(radio('exclude').checked).toBe(true);
   });
 
+  it('starts from a given range, e.g. a copy-paste suggestion', async () => {
+    fixture.componentRef.setInput('exercise', null);
+    await fixture.whenStable();
+    fixture.componentRef.setInput('initialRange', { from: '2026-03-10', to: '2026-03-24' });
+    fixture.componentRef.setInput('exercise', LEG_PRESS);
+    await fixture.whenStable();
+
+    expect(dateInputs().map((input) => input.value)).toEqual(['2026-03-10', '2026-03-24']);
+    expect(applyButton().textContent!.trim()).toBe('Exclude 2 sessions');
+  });
+
   it('rejects a range that ends before it starts', async () => {
     await pick('2026-03-24', '2026-03-10');
 

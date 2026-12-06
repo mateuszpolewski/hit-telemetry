@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { COPY_SUGGESTIONS_URL, CopySuggestion } from './copy-suggestions';
 import { ExcludeRangeDialog } from './exclude-range-dialog';
 import { ProgressPage } from './progress-page';
 import { EXERCISES_URL, ExerciseProgression, ExerciseSummary, progressionUrl } from './progression.models';
@@ -55,10 +56,17 @@ describe('ProgressPage', () => {
     element = fixture.nativeElement as HTMLElement;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    suggestions = [];
+    http.verify();
+  });
+
+  /** What pending copy-paste suggestion requests are answered with. */
+  let suggestions: CopySuggestion[] = [];
 
   async function respond(url: string, body: object): Promise<void> {
     TestBed.tick();
+    http.match(COPY_SUGGESTIONS_URL).forEach((request) => request.flush(suggestions));
     http.expectOne(url).flush(body);
     // Not whenStable(): the next request (the selected exercise) may already be pending.
     await Promise.resolve();
@@ -186,8 +194,72 @@ describe('ProgressPage', () => {
     expect(element.querySelector('.range-message')?.textContent).toContain('Excluded 3 sessions.');
   });
 
+  const copied: CopySuggestion = {
+    exerciseId: 'chest',
+    exerciseName: 'Chest Press',
+    originalDate: '2026-03-03',
+    from: '2026-03-10',
+    to: '2026-03-17',
+    sessionCount: 2,
+    sets: [
+      { weightKg: 80, reps: 7 },
+      { weightKg: 40, reps: 3 },
+    ],
+  };
+
+  async function showWithSuggestions(runs: CopySuggestion[]): Promise<void> {
+    suggestions = runs;
+    await respond(EXERCISES_URL, [chestPress, legPress]);
+    await respond(progressionUrl('chest'), progression(chestPress));
+  }
+
+  it('flags suspected copy-paste runs in the list and on the exercise', async () => {
+    await showWithSuggestions([copied]);
+
+    const items = element.querySelectorAll('.exercise-list li');
+    expect(items[0].querySelector('app-copy-marker')?.getAttribute('title')).toBe('2 sessions look copy-pasted');
+    expect(items[1].querySelector('app-copy-marker')).toBeNull();
+    const notice = element.querySelector('app-copy-suggestion-notice')!;
+    expect(notice.textContent).toMatch(/2 sessions from Mar 10, 2026 to\s+Mar 17, 2026 repeat the Mar 3, 2026/);
+    expect(notice.textContent).toContain('80 kg × 7 + 40 kg × 3');
+  });
+
+  it('opens the exclude dialog prefilled with a suggested run', async () => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    await showWithSuggestions([copied]);
+
+    element.querySelector<HTMLButtonElement>('app-copy-suggestion-notice button.primary')!.click();
+    await fixture.whenStable();
+
+    const dates = [...element.querySelectorAll<HTMLInputElement>('app-exclude-range-dialog input[type=date]')];
+    expect(dates.map((input) => input.value)).toEqual(['2026-03-10', '2026-03-17']);
+  });
+
+  it('remembers a run confirmed as real and stops suggesting it', async () => {
+    await showWithSuggestions([copied]);
+
+    const dismiss = [...element.querySelectorAll<HTMLButtonElement>('app-copy-suggestion-notice button')].find(
+      (button) => button.textContent!.includes('They were real'),
+    )!;
+    dismiss.click();
+    await fixture.whenStable();
+
+    const request = http.expectOne(`${COPY_SUGGESTIONS_URL}/dismissals`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ exerciseId: 'chest', originalDate: '2026-03-03', to: '2026-03-17' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(COPY_SUGGESTIONS_URL).flush([]));
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-copy-suggestion-notice')).toBeNull();
+    expect(element.querySelector('app-copy-marker')).toBeNull();
+  });
+
   it('reports a failed load with the problem detail', async () => {
     TestBed.tick();
+    http.expectOne(COPY_SUGGESTIONS_URL).flush([]);
     http
       .expectOne(EXERCISES_URL)
       .flush({ title: 'Internal Server Error', detail: 'Database unavailable' }, { status: 500, statusText: '' });
