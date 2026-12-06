@@ -115,6 +115,55 @@ class SessionApiIT {
     }
 
     @Test
+    void marksOneExerciseNotPerformedAcrossADateRangeAndBack() {
+        var copiedWeek = DATE.plusWeeks(1);
+        var realWeek = DATE.plusWeeks(2);
+        importSets(set(copiedWeek, "Leg Press", "140", 8, null), set(copiedWeek, "Leg Press", "60", 3, null),
+                set(copiedWeek, "Pullover", "60", 10, null), set(realWeek, "Leg Press", "142.5", 8, null));
+        var legPressId = getSession(sessionId()).sets().getFirst().exerciseId();
+        var range = Map.of("from", DATE.toString(), "to", copiedWeek.toString(), "performed", false);
+
+        var result = put("/api/exercises/{id}/performed", legPressId, range)
+                .body(SessionMessages.PerformedRangeResult.class);
+        assertThat(result).isEqualTo(new SessionMessages.PerformedRangeResult(3, 2));
+        assertThat(performedByExercise(DATE)).containsExactly(false, true);
+        assertThat(performedByExercise(copiedWeek)).containsExactly(false, false, true);
+        assertThat(performedByExercise(realWeek)).containsExactly(true);
+
+        assertThat(put("/api/exercises/{id}/performed", legPressId, range)
+                .body(SessionMessages.PerformedRangeResult.class))
+                .isEqualTo(new SessionMessages.PerformedRangeResult(0, 0));
+
+        importSets(legPress);
+        assertThat(performedByExercise(DATE)).containsExactly(false, true);
+
+        var restore = Map.of("from", DATE.toString(), "to", DATE.toString(), "performed", true);
+        assertThat(put("/api/exercises/{id}/performed", legPressId, restore)
+                .body(SessionMessages.PerformedRangeResult.class))
+                .isEqualTo(new SessionMessages.PerformedRangeResult(1, 1));
+        assertThat(performedByExercise(copiedWeek)).containsExactly(false, false, true);
+    }
+
+    @Test
+    void rejectsInvalidRangesAndForeignExercises() {
+        var legPressId = getSession(sessionId()).sets().getFirst().exerciseId();
+        var range = Map.of("from", DATE.toString(), "to", DATE.toString(), "performed", false);
+
+        assertThat(problemStatus(putRequest("/api/exercises/{id}/performed", legPressId,
+                Map.of("from", DATE.toString(), "to", DATE.minusDays(1).toString(), "performed", false))))
+                .isEqualTo(400);
+        assertThat(problemStatus(putRequest("/api/exercises/{id}/performed", legPressId,
+                Map.of("from", DATE.toString(), "to", DATE.toString())))).isEqualTo(400);
+        assertThat(problemStatus(putRequest("/api/exercises/{id}/performed", UUID.randomUUID(), range)))
+                .isEqualTo(404);
+        assertThat(problemStatus(api.put().uri("/api/exercises/{id}/performed", legPressId)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(range))).isEqualTo(404);
+        assertThat(performedByExercise(DATE)).containsExactly(true, true);
+    }
+
+    @Test
     void rejectsInvalidValuesWithProblemDetail() {
         var setId = getSession(sessionId()).sets().getFirst().id();
 
@@ -186,6 +235,13 @@ class SessionApiIT {
                 UUID.class, user, DATE);
     }
 
+    /** Performed flags of the session on {@code date}, ordered by exercise name then set order. */
+    private List<Boolean> performedByExercise(LocalDate date) {
+        var sessionId = jdbc.queryForObject("SELECT id FROM workout_sessions WHERE user_id = ? AND session_date = ?",
+                UUID.class, user, date);
+        return getSession(sessionId).sets().stream().map(SessionMessages.SetDetail::performed).toList();
+    }
+
     private void importSets(NewWorkoutSet... sets) {
         var jobId = UUID.randomUUID();
         jdbc.update("INSERT INTO import_jobs (id, user_id, s3_key, original_filename) VALUES (?, ?, ?, 'seed.csv')",
@@ -194,7 +250,11 @@ class SessionApiIT {
     }
 
     private static NewWorkoutSet set(String exercise, String weightKg, int reps, Integer tutSeconds) {
-        return new NewWorkoutSet(DATE, exercise, exercise.toLowerCase(), new BigDecimal(weightKg), reps, tutSeconds,
+        return set(DATE, exercise, weightKg, reps, tutSeconds);
+    }
+
+    private static NewWorkoutSet set(LocalDate date, String exercise, String weightKg, int reps, Integer tutSeconds) {
+        return new NewWorkoutSet(date, exercise, exercise.toLowerCase(), new BigDecimal(weightKg), reps, tutSeconds,
                 true, 1, null, "%064x".formatted(ROW.incrementAndGet()));
     }
 }
