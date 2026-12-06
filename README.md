@@ -59,7 +59,7 @@ All screenshots show the author's real training history, imported from a FitNote
   </tr>
 </table>
 
-<p>
+<p align="center">
   <img src="docs/media/mobile-progress.png" width="260" alt="Progress on a phone with the exercise picker">
   &nbsp;
   <img src="docs/media/mobile-review.png" width="260" alt="Year in review on a phone">
