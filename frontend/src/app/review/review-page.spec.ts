@@ -107,6 +107,21 @@ describe('ReviewPage', () => {
     expect(text('.gains tbody')).toContain('+200%');
     expect(text('.stalled')).toContain('Curl');
     expect(text('.tut')).toContain('No time under tension');
+    await respond(yearReviewUrl(2025), { ...review2026, year: 2025, previousYearWorkouts: null });
+  });
+
+  it('loads the other years in the background so switching shows them at once', async () => {
+    await respond(YEAR_REVIEWS_URL, [2026, 2025]);
+    await respond(yearReviewUrl(2026), review2026);
+    await respond(yearReviewUrl(2025), { ...review2026, year: 2025, previousYearWorkouts: null });
+
+    fixture.componentRef.setInput('year', '2025');
+    TestBed.tick();
+
+    http.expectNone(yearReviewUrl(2025));
+    expect(text('h1')).toBe('Your 2025');
+    expect(text('.stats')).toContain('first year');
+    expect(element.querySelector('.content.stale')).toBeNull();
   });
 
   it('shows the year from the route', async () => {
@@ -118,6 +133,7 @@ describe('ReviewPage', () => {
     expect(text('h1')).toBe('Your 2025');
     expect(text('.stats')).toContain('first year');
     expect(element.querySelector('.years [aria-current="page"]')?.textContent).toBe('2025');
+    await respond(yearReviewUrl(2026), review2026);
   });
 
   it('invites an import when there is no training data', async () => {
