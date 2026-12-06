@@ -14,6 +14,8 @@ app, and HIT Telemetry ingests it idempotently, normalizes exercise names, compu
 > session editor), a year in review and data-cleanup tools are complete and tested end to end — see
 > [Roadmap](#roadmap).
 
+![A walk through HIT Telemetry: an exercise's e1RM chart, a session opened in the drawer, a copy-paste suggestion reviewed in the exclude dialog, the year in review for 2026 and 2025, the import history and the theme switch](docs/media/walkthrough.gif)
+
 ## What it does
 
 - **Import** — drop a CSV from Strong, Hevy, FitNotes or the [canonical format](#csv-format). The file
@@ -37,6 +39,31 @@ app, and HIT Telemetry ingests it idempotently, normalizes exercise names, compu
 
 The interface is dark by default with a light theme, works on phones, and uses view transitions and
 small motion cues that switch off when the system asks for reduced motion.
+
+## Screenshots
+
+All screenshots show the author's real training history, imported from a FitNotes export.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/progress.png" alt="Progress dashboard for Back Row Machine: best and latest e1RM, sessions, e1RM and working weight charts with personal records"><br><sub><b>Progress</b> — e1RM and working weight over 79 sessions, records marked</sub></td>
+    <td width="50%"><img src="docs/media/copy-suggestion.png" alt="Rack Pull with a possible copy-paste notice for 14 identical sessions and a plateau alert"><br><sub><b>Copy-paste suggestion</b> — 14 sessions repeating one workout exactly</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/exclude-dialog.png" alt="Exclude a date range dialog prefilled with the 14 suspected sessions"><br><sub><b>Exclude dialog</b> — prefilled from the suggestion, with a preview</sub></td>
+    <td><img src="docs/media/session-drawer.png" alt="Session drawer listing every set of one workout, the opened exercise highlighted"><br><sub><b>Session drawer</b> — every set of the day, TUT and the performed flag per set</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/year-review.png" alt="Year in review 2025: stat tiles, weekly training rhythm with frequency phases, rest between workouts, biggest e1RM gains, records by phase and plateaus"><br><sub><b>Year in review</b> — rhythm, phases, rests, gains and plateaus</sub></td>
+    <td><img src="docs/media/imports.png" alt="Import page with a drop zone and two completed FitNotes imports"><br><sub><b>Imports</b> — source app, workout span and row counts per file</sub></td>
+  </tr>
+</table>
+
+<p>
+  <img src="docs/media/mobile-progress.png" width="260" alt="Progress on a phone with the exercise picker">
+  &nbsp;
+  <img src="docs/media/mobile-review.png" width="260" alt="Year in review on a phone">
+</p>
 
 ## How an import works
 
