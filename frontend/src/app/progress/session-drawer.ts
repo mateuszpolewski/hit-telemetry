@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
+  afterRenderEffect,
   Component,
   effect,
   ElementRef,
@@ -47,6 +48,8 @@ export class SessionDrawer {
   private readonly api = inject(SessionsApi);
 
   readonly sessionId = input<string | null>(null);
+  /** The exercise the drawer was opened from: its sets are highlighted and scrolled into view. */
+  readonly focusExerciseId = input<string | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
 
@@ -83,6 +86,9 @@ export class SessionDrawer {
     });
   });
 
+  /** Session whose focused sets were already scrolled to, so later edits do not jump the view. */
+  private scrolledTo: string | null = null;
+
   protected readonly saveError = signal<string | null>(null);
   protected readonly confirmingDiscard = signal(false);
 
@@ -92,11 +98,34 @@ export class SessionDrawer {
       if (this.sessionId() && !dialog.open) {
         this.saveError.set(null);
         this.confirmingDiscard.set(false);
+        this.scrolledTo = null;
         dialog.showModal();
       } else if (!this.sessionId() && dialog.open) {
         dialog.close();
       }
     });
+
+    // A whole workout can list a dozen exercises; start where the athlete clicked.
+    afterRenderEffect(() => {
+      const session = this.loaded();
+      if (
+        !this.sessionId() ||
+        !session ||
+        !this.focusExerciseId() ||
+        this.scrolledTo === session.id
+      ) {
+        return;
+      }
+      const focused = this.dialog().nativeElement.querySelector('.set.focus');
+      if (focused) {
+        focused.scrollIntoView({ block: 'center' });
+        this.scrolledTo = session.id;
+      }
+    });
+  }
+
+  protected isFocused(set: SetDetail): boolean {
+    return set.exerciseId === this.focusExerciseId();
   }
 
   protected setAt(index: number): SetDetail {

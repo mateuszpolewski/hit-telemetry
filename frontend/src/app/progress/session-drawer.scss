@@ -127,6 +127,12 @@ h3 {
   background: var(--surface);
 }
 
+/* Sets of the exercise the drawer was opened from. */
+.set.focus {
+  border-color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
 .set-summary {
   display: grid;
   gap: 0.125rem;

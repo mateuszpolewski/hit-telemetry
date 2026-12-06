@@ -141,4 +141,24 @@ describe('ReviewPage', () => {
 
     expect(text('.empty h1')).toBe('No training data yet');
   });
+
+  it('says a year has no workouts instead of offering a retry', async () => {
+    fixture.componentRef.setInput('year', '1999');
+
+    await respond(YEAR_REVIEWS_URL, [2026, 2025]);
+    TestBed.tick();
+    http
+      .expectOne(yearReviewUrl(1999))
+      .flush(
+        { title: 'Resource not found', detail: 'Year review 1999 not found' },
+        { status: 404, statusText: '' },
+      );
+    await fixture.whenStable();
+
+    const alert = element.querySelector('[role=alert]')!;
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('1999');
+    expect(alert.textContent).toContain('No workouts logged in 1999.');
+    expect(alert.querySelector('a')?.getAttribute('href')).toBe('/review');
+    expect(alert.querySelector('button')).toBeNull();
+  });
 });

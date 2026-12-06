@@ -261,11 +261,10 @@
   font-size: 0.8125rem;
 }
 
+/* Always name over status, so short and long exercise names give cards of one shape. */
 .stalled {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
+  display: grid;
+  gap: 0.25rem;
   padding: 0.625rem 0.75rem;
   background: var(--surface-raised);
   border-left: 2px solid var(--warning);

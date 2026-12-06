@@ -77,18 +77,30 @@ h2 {
   height: 1.75rem;
 }
 
+/*
+ * One line only: the dates wrap to a second, clipped line when the phase is too short for them, so a
+ * label shows whole dates or none (full text in the tooltip) instead of "Nov 8 – D…".
+ */
 .phase {
   position: absolute;
   top: 0;
-  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4em;
+  height: calc(1rem + 0.3rem + 2px);
   padding: 0.3rem 0.25rem 0 0;
   border-top: 2px solid var(--accent);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 500;
+  line-height: 1rem;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+
+  .rate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .strip {

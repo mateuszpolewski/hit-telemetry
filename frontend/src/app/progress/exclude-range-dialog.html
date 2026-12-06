@@ -83,6 +83,9 @@
               · <strong>{{ changing() }}</strong> will
               {{ mode() === 'exclude' ? 'be excluded' : 'count again' }}
             </p>
+            <p class="muted hint">
+              Each session is listed by its top set; drop sets of this exercise change with it.
+            </p>
             <ul class="sessions">
               @for (session of inRange(); track session.sessionId) {
                 <li [class.excluded]="!session.performed">

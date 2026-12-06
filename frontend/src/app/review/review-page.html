@@ -15,7 +15,7 @@
   <header class="page-header">
     <div class="title">
       <span class="label">Year in review</span>
-      <h1>Your {{ selectedYear() }}</h1>
+      <h1>{{ trainedInSelectedYear() ? 'Your ' : '' }}{{ selectedYear() }}</h1>
       @if (view(); as v) {
         <p class="muted range">
           {{ v.review.firstWorkout | date: 'MMM d' }} –
@@ -38,10 +38,17 @@
   </header>
 
   @if (review.error(); as error) {
-    <div class="alert" role="alert">
-      Could not load {{ selectedYear() }}. {{ describe(error) }}
-      <button type="button" (click)="review.reload()">Retry</button>
-    </div>
+    @if (isMissing(error)) {
+      <div class="alert" role="alert">
+        No workouts logged in {{ selectedYear() }}.
+        <a routerLink="/review">See your latest year</a>
+      </div>
+    } @else {
+      <div class="alert" role="alert">
+        Could not load {{ selectedYear() }}. {{ describe(error) }}
+        <button type="button" (click)="review.reload()">Retry</button>
+      </div>
+    }
   } @else if (view(); as v) {
     <!-- Keyed by year so switching years rebuilds the content and it rises in with the new data. -->
     @for (panel of [{ year: v.review.year }]; track panel.year) {

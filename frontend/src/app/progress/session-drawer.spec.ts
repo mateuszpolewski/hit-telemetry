@@ -184,4 +184,23 @@ describe('SessionDrawer', () => {
     });
     expect(events).toEqual([]);
   });
+
+  it('highlights and scrolls to the sets of the exercise it was opened from, once', async () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    fixture.componentRef.setInput('focusExerciseId', 'leg');
+    await fixture.whenStable();
+
+    const sets = [...element.querySelectorAll('li.set')];
+    expect(sets.map((set) => set.classList.contains('focus'))).toEqual([false, true]);
+    expect(sets[1].getAttribute('aria-current')).toBe('true');
+    expect(scrolled).toEqual([sets[1]]);
+
+    element.querySelector('textarea')!.value = 'Felt strong';
+    element.querySelector('textarea')!.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(scrolled).toHaveLength(1);
+  });
 });

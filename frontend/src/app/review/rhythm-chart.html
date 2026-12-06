@@ -13,8 +13,15 @@
 <div class="axis-area">
   <div class="phases" aria-hidden="true">
     @for (p of phases(); track p.from) {
-      <div class="phase" [style.left.%]="p.x" [style.width.%]="p.width">
-        {{ p.perWeek }}× / week
+      <div
+        class="phase"
+        [style.left.%]="p.x"
+        [style.width.%]="p.width"
+        [attr.title]="
+          p.perWeek + '× / week · ' + (p.from | date: 'MMM d') + ' – ' + (p.to | date: 'MMM d')
+        "
+      >
+        <span class="rate">{{ p.perWeek }}× / week</span>
         <span class="muted">· {{ p.from | date: 'MMM d' }} – {{ p.to | date: 'MMM d' }}</span>
       </div>
     }
