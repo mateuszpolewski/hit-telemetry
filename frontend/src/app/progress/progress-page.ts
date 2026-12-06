@@ -10,13 +10,14 @@ import {
   progressionUrl,
   SessionPoint,
 } from './progression.models';
+import { ExcludeRangeDialog, RangeApplied } from './exclude-range-dialog';
 import { SessionDrawer } from './session-drawer';
 import { TrendBadge } from './trend-badge';
 import { ChartPoint, TrendChart } from './trend-chart';
 
 @Component({
   selector: 'app-progress-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, SessionDrawer, TrendBadge, TrendChart],
+  imports: [DatePipe, DecimalPipe, ExcludeRangeDialog, RouterLink, SessionDrawer, TrendBadge, TrendChart],
   templateUrl: './progress-page.html',
   styleUrl: './progress-page.scss',
 })
@@ -63,6 +64,13 @@ export class ProgressPage {
 
   protected readonly showTable = signal(false);
   protected readonly openSessionId = signal<string | null>(null);
+  protected readonly excluding = signal(false);
+
+  /** Outcome of the last range exclusion, shown until another exercise is selected. */
+  protected readonly rangeMessage = linkedSignal<string | undefined, string | null>({
+    source: this.selectedId,
+    computation: () => null,
+  });
 
   protected readonly e1rmPoints = computed(() =>
     this.chartPoints((s) => s.e1rmKg, (s) => s.personalRecord),
@@ -97,6 +105,14 @@ export class ProgressPage {
   protected onSessionSaved(): void {
     this.progression.reload();
     this.exercises.reload();
+  }
+
+  protected onRangeApplied({ mode, result }: RangeApplied): void {
+    const sessions = `${result.updatedSessions} ${result.updatedSessions === 1 ? 'session' : 'sessions'}`;
+    this.rangeMessage.set(
+      mode === 'exclude' ? `Excluded ${sessions}.` : `${sessions} counted as performed again.`,
+    );
+    this.onSessionSaved();
   }
 
   protected describe(error: unknown): string {

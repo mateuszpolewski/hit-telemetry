@@ -20,6 +20,12 @@ export interface SessionDetail {
   sets: SetDetail[];
 }
 
+/** Result of marking one exercise's sets performed or not across a date range. */
+export interface PerformedRangeResult {
+  updatedSets: number;
+  updatedSessions: number;
+}
+
 /** Mirrors the backend limits in SessionMessages. */
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_TUT_SECONDS = 3600;
@@ -34,4 +40,8 @@ export function setUrl(setId: string): string {
 
 export function performedUrl(setId: string): string {
   return `${setUrl(setId)}/performed`;
+}
+
+export function exercisePerformedUrl(exerciseId: string): string {
+  return `/api/exercises/${encodeURIComponent(exerciseId)}/performed`;
 }

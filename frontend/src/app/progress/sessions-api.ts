@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { performedUrl, SessionDetail, sessionUrl, SetDetail, setUrl } from './session.models';
+import {
+  exercisePerformedUrl,
+  PerformedRangeResult,
+  performedUrl,
+  SessionDetail,
+  sessionUrl,
+  SetDetail,
+  setUrl,
+} from './session.models';
 
 export interface SessionChanges {
   /** New notes, or undefined when unchanged. */
@@ -29,5 +37,13 @@ export class SessionsApi {
       requests.push(firstValueFrom(this.http.put<SetDetail>(performedUrl(setId), { performed })));
     }
     await Promise.all(requests);
+  }
+
+  /** Marks every set of one exercise in sessions dated `from`..`to` (inclusive, YYYY-MM-DD). */
+  setPerformedInRange(
+    exerciseId: string,
+    range: { from: string; to: string; performed: boolean },
+  ): Promise<PerformedRangeResult> {
+    return firstValueFrom(this.http.put<PerformedRangeResult>(exercisePerformedUrl(exerciseId), range));
   }
 }

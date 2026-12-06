@@ -1,0 +1,124 @@
+<dialog #dialog aria-labelledby="exclude-range-title" (cancel)="close($event)">
+  @if (exercise(); as exercise) {
+    <form novalidate (submit)="apply($event)">
+      <header class="dialog-header">
+        <div>
+          <p class="eyebrow">{{ exercise.name }}</p>
+          <h2 id="exclude-range-title">Exclude a date range</h2>
+        </div>
+        <button type="button" class="icon-button" aria-label="Close" (click)="close()">✕</button>
+      </header>
+
+      <div class="dialog-body">
+        <p class="muted intro">
+          For weeks you logged but did not train, e.g. a workout copied forward in your tracking
+          app. Excluded sessions stay visible but no longer count toward records, plateaus or the
+          year in review.
+        </p>
+
+        <fieldset class="mode">
+          <legend class="visually-hidden">Action</legend>
+          @for (option of modes; track option.value) {
+            @let off = unavailable(option.value);
+            <label [class.unavailable]="off">
+              <input
+                type="radio"
+                name="mode"
+                [value]="option.value"
+                [checked]="mode() === option.value"
+                [disabled]="off"
+                (change)="mode.set(option.value)"
+              />
+              <span>
+                {{ option.label }}
+                @if (inRange().length > 0) {
+                  <span class="count">({{ counts()[option.value] }})</span>
+                }
+                @if (off) {
+                  <span class="reason">— {{ option.unavailableReason }}</span>
+                }
+              </span>
+            </label>
+          }
+        </fieldset>
+
+        <div class="dates">
+          <label>
+            <span class="label">From</span>
+            <input
+              type="date"
+              [formField]="rangeForm.from"
+              [attr.aria-invalid]="rangeForm.from().touched() && rangeForm.from().invalid()"
+            />
+          </label>
+          <label>
+            <span class="label">To</span>
+            <input
+              type="date"
+              [formField]="rangeForm.to"
+              [attr.aria-invalid]="rangeForm.to().touched() && rangeForm.to().invalid()"
+            />
+          </label>
+          @if (rangeForm.to().touched()) {
+            @for (error of rangeForm.to().errors(); track error.kind) {
+              @if (error.kind === 'range') {
+                <p class="field-error">{{ error.message }}</p>
+              }
+            }
+          }
+        </div>
+
+        <section class="preview" aria-live="polite">
+          @if (inRange().length === 0) {
+            <p class="muted">
+              @if (model().from && model().to) {
+                No sessions of this exercise in that range.
+              } @else {
+                Pick both dates to see the sessions it covers.
+              }
+            </p>
+          } @else {
+            <p class="summary">
+              {{ inRange().length }} {{ inRange().length === 1 ? 'session' : 'sessions' }} in range
+              · <strong>{{ changing() }}</strong> will
+              {{ mode() === 'exclude' ? 'be excluded' : 'count again' }}
+            </p>
+            <ul class="sessions">
+              @for (session of inRange(); track session.sessionId) {
+                <li [class.excluded]="!session.performed">
+                  <span>{{ session.date | date: 'mediumDate' }}</span>
+                  <span class="muted">
+                    {{ session.weightKg | number: '1.0-2' }} kg × {{ session.reps }}
+                  </span>
+                  <span class="state">{{ session.performed ? '' : 'Excluded' }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <footer class="dialog-footer">
+        @if (applyError(); as message) {
+          <p class="alert" role="alert">{{ message }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="close()">Cancel</button>
+          <button
+            type="submit"
+            class="primary"
+            [disabled]="rangeForm().invalid() || changing() === 0 || rangeForm().submitting()"
+          >
+            @if (rangeForm().submitting()) {
+              Applying…
+            } @else if (mode() === 'exclude') {
+              Exclude {{ changing() }} {{ changing() === 1 ? 'session' : 'sessions' }}
+            } @else {
+              Restore {{ changing() }} {{ changing() === 1 ? 'session' : 'sessions' }}
+            }
+          </button>
+        </div>
+      </footer>
+    </form>
+  }
+</dialog>
