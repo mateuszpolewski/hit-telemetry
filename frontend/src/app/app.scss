@@ -1,4 +1,6 @@
 .topbar {
+  /* Stays still while the page body transitions on navigation. */
+  view-transition-name: topbar;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -43,6 +45,7 @@ nav {
   gap: 1.75rem;
 
   a {
+    position: relative;
     display: flex;
     align-items: center;
     font-family: var(--font-mono);
@@ -52,16 +55,17 @@ nav {
     text-transform: uppercase;
     color: var(--text-muted);
     text-decoration: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
+    transition: color var(--duration-fast);
 
     &:hover,
     &.active {
       color: var(--text);
     }
 
-    &.active {
-      border-bottom-color: var(--accent);
+    &.active .indicator {
+      opacity: 1;
+      /* Only the active tab carries the name, so the underline slides from tab to tab on navigation. */
+      view-transition-name: nav-indicator;
     }
 
     &:focus-visible {
@@ -69,6 +73,14 @@ nav {
       outline-offset: 2px;
     }
   }
+}
+
+.indicator {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
 }
 
 .actions {

@@ -1,5 +1,5 @@
 <dialog #dialog aria-labelledby="exclude-range-title" (cancel)="close($event)">
-  @if (exercise(); as exercise) {
+  @if (shown(); as exercise) {
     <form novalidate (submit)="apply($event)">
       <header class="dialog-header">
         <div>

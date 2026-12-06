@@ -17,6 +17,7 @@ const DAY_MS = 86_400_000;
   host: { role: 'region', 'aria-labelledby': 'rhythm-heading' },
 })
 export class RhythmChart {
+
   readonly year = input.required<number>();
   readonly rhythm = input.required<Rhythm>();
 

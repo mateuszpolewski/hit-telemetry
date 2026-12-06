@@ -65,13 +65,6 @@
   text-decoration: none;
   transition: background-color 120ms;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 2px;
-    background: transparent;
-  }
 
   &:hover {
     background: var(--surface);
@@ -79,15 +72,25 @@
 
   &.selected {
     background: var(--surface-raised);
-
-    &::before {
-      background: var(--accent);
-    }
   }
 
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
+  }
+}
+
+/* Only the selected exercise carries the name, so the bar slides along the list on navigation. */
+.select-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--accent);
+  opacity: 0;
+
+  .selected & {
+    opacity: 1;
+    view-transition-name: exercise-indicator;
   }
 }
 

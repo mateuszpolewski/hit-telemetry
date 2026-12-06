@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
-import { httpResource } from '@angular/common/http';
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorMessage } from '../shared/problem-detail';
 import { RhythmChart } from './rhythm-chart';
@@ -32,14 +32,28 @@ export class ReviewPage {
     return this.chronologicalYears().at(-1);
   });
 
+  private readonly http = inject(HttpClient);
+
+  /**
+   * Reviews already loaded, by year. Once the first year is on screen the others are fetched in the
+   * background, so switching years renders at once instead of in the middle of the transition.
+   */
+  private readonly loaded = signal<ReadonlyMap<number, YearReview>>(new Map());
+
   protected readonly review = httpResource<YearReview>(() => {
     const year = this.selectedYear();
-    return year ? yearReviewUrl(year) : undefined;
+    return year && !this.loaded().has(year) ? yearReviewUrl(year) : undefined;
   });
 
   /** Keeps the previous year on screen (dimmed) while the next one loads. */
   protected readonly shown = linkedSignal<YearReview | undefined, YearReview | undefined>({
-    source: () => (this.review.hasValue() ? this.review.value() : undefined),
+    source: () => {
+      const year = this.selectedYear();
+      return (
+        (year && this.loaded().get(year)) ||
+        (this.review.hasValue() ? this.review.value() : undefined)
+      );
+    },
     computation: (next, previous) => next ?? previous?.value,
   });
 
@@ -66,6 +80,32 @@ export class ReviewPage {
       tutMinutes: review.tutSeconds === null ? null : Math.round(review.tutSeconds / 60),
     };
   });
+
+  constructor() {
+    let prefetched = false;
+    effect(() => {
+      if (!this.review.hasValue()) {
+        return;
+      }
+      const current = this.review.value();
+      this.remember(current);
+      if (prefetched) {
+        return;
+      }
+      prefetched = true;
+      // A year that fails here simply loads, with its error handling, when it is opened.
+      for (const year of this.chronologicalYears().filter((y) => y !== current.year)) {
+        this.http.get<YearReview>(yearReviewUrl(year)).subscribe({
+          next: (review) => this.remember(review),
+          error: () => undefined,
+        });
+      }
+    });
+  }
+
+  private remember(review: YearReview): void {
+    this.loaded.update((loaded) => new Map(loaded).set(review.year, review));
+  }
 
   protected describe(error: unknown): string {
     return errorMessage(error);

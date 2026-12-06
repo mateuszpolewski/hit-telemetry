@@ -95,6 +95,15 @@ h2 {
   height: 34px;
 }
 
+/*
+ * Entrance when a year is shown: weeks and rests are revealed from January to December. One clip per
+ * chart instead of one animation per mark keeps the switch between years smooth.
+ */
+.strip,
+.plot {
+  animation: wipe 600ms var(--ease-out) backwards;
+}
+
 .week {
   position: absolute;
   bottom: 0;
@@ -220,6 +229,7 @@ h2 {
 }
 
 .break-label {
+  animation: label-in 200ms ease-out 600ms backwards;
   position: absolute;
   margin: -0.45rem 0 0 0.625rem;
   font-family: var(--font-mono);
@@ -231,5 +241,20 @@ h2 {
   &.flip {
     margin-left: -0.625rem;
     transform: translateX(-100%);
+  }
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(-6px 100% -6px -6px);
+  }
+  to {
+    clip-path: inset(-6px -6px -6px -6px);
+  }
+}
+
+@keyframes label-in {
+  from {
+    opacity: 0;
   }
 }

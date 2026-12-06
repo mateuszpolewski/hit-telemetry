@@ -4,6 +4,8 @@
  * whatever the system prefers; light is an explicit choice (core/theme.ts). Each mode uses its own validated
  * steps rather than an automatic inversion.
  */
+@use 'motion';
+
 :root {
   color-scheme: dark;
 
@@ -117,7 +119,11 @@ button {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  transition: border-color 120ms, background-color 120ms;
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    transform 80ms;
 
   &:hover {
     border-color: var(--text-muted);

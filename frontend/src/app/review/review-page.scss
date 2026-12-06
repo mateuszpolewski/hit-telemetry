@@ -26,11 +26,31 @@
   }
 }
 
+/*
+ * The selected year's fill is its own element that slides between tabs on navigation; the labels carry
+ * names too, so they are drawn above the sliding fill instead of under it.
+ */
+.pill {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--accent);
+  opacity: 0;
+
+  .selected & {
+    opacity: 1;
+    view-transition-name: year-indicator;
+  }
+}
+
 .years {
   display: flex;
   gap: 0.375rem;
 
   a {
+    position: relative;
+    isolation: isolate;
     padding: 0.5rem 0.875rem;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
@@ -44,7 +64,6 @@
     }
 
     &.selected {
-      background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
     }

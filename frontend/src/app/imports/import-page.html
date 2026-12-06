@@ -24,7 +24,7 @@
     (change)="onFileSelected(fileInput)"
   />
   @if (state.kind === 'uploading') {
-    <span class="dropzone-title">Uploading {{ state.filename }}…</span>
+    <span class="dropzone-title" animate.enter="enter-rise">Uploading {{ state.filename }}…</span>
     <progress max="1" [value]="state.progress" [attr.aria-label]="'Uploading ' + state.filename"></progress>
     <span class="muted">{{ state.progress | percent }}</span>
   } @else {
@@ -34,7 +34,7 @@
 </label>
 
 @if (state.kind === 'failed') {
-  <p class="alert" role="alert">{{ state.message }}</p>
+  <p class="alert" role="alert" animate.enter="enter-rise">{{ state.message }}</p>
 }
 
 <section class="history" aria-labelledby="history-heading">
@@ -66,7 +66,7 @@
         </thead>
         <tbody>
           @for (job of list; track job.id) {
-            <tr>
+            <tr animate.enter="enter-rise">
               <td class="filename">{{ job.originalFilename }}</td>
               <td>
                 <span class="badge" [attr.data-status]="job.status">{{ statusLabels[job.status] }}</span>

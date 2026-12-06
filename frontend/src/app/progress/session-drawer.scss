@@ -13,25 +13,41 @@ dialog {
   color: var(--text);
   box-shadow: -16px 0 48px rgb(0 0 0 / 0.35);
 
+  transform: translateX(100%);
+  /* Slides out on close too: allow-discrete keeps it in the top layer until the transition ends. */
+  transition:
+    transform 200ms ease-in,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+
   &[open] {
-    animation: slide-in 180ms ease-out;
+    transform: none;
+    transition-duration: 260ms;
+    transition-timing-function: var(--ease-out);
+
+    @starting-style {
+      transform: translateX(100%);
+    }
   }
 
   &::backdrop {
+    background: rgb(0 0 0 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background-color 260ms,
+      backdrop-filter 260ms,
+      overlay 260ms allow-discrete,
+      display 260ms allow-discrete;
+  }
+
+  &[open]::backdrop {
     background: rgb(0 0 0 / 0.55);
     backdrop-filter: blur(2px);
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    &[open] {
-      animation: none;
+    @starting-style {
+      background: rgb(0 0 0 / 0);
+      backdrop-filter: blur(0);
     }
-  }
-}
-
-@keyframes slide-in {
-  from {
-    transform: translateX(100%);
   }
 }
 

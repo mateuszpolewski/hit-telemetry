@@ -4,15 +4,21 @@
     <span aria-hidden="true">HIT<span class="brand-rest"><span class="brand-slash">/</span>Telemetry</span></span>
   </a>
   <nav aria-label="Main">
-    <a routerLink="/progress" routerLinkActive="active" ariaCurrentWhenActive="page">Progress</a>
-    <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page">Review</a>
-    <a routerLink="/imports" routerLinkActive="active" ariaCurrentWhenActive="page">Imports</a>
+    <a routerLink="/progress" routerLinkActive="active" ariaCurrentWhenActive="page"
+      >Progress<span class="indicator" aria-hidden="true"></span
+    ></a>
+    <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page"
+      >Review<span class="indicator" aria-hidden="true"></span
+    ></a>
+    <a routerLink="/imports" routerLinkActive="active" ariaCurrentWhenActive="page"
+      >Imports<span class="indicator" aria-hidden="true"></span
+    ></a>
   </nav>
   <div class="actions">
     <button
       type="button"
       class="theme-toggle"
-      (click)="theme.toggle()"
+      (click)="theme.toggle($event)"
       [attr.aria-label]="theme.scheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
       [attr.title]="theme.scheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
     >
