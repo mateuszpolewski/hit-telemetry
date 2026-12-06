@@ -267,4 +267,19 @@ describe('ProgressPage', () => {
 
     expect(element.querySelector('[role=alert]')?.textContent).toContain('Database unavailable');
   });
+
+  it('says a linked exercise is not in the history instead of offering a retry', async () => {
+    fixture.componentRef.setInput('exerciseId', 'gone');
+    await respond(EXERCISES_URL, [chestPress, legPress]);
+    TestBed.tick();
+    http
+      .expectOne(progressionUrl('gone'))
+      .flush({ title: 'Resource not found', detail: 'Exercise gone not found' }, { status: 404, statusText: '' });
+    await fixture.whenStable();
+
+    const alert = element.querySelector('.detail [role=alert]')!;
+    expect(alert.textContent).toContain('This exercise is not in your training history.');
+    expect(alert.querySelector('a')?.getAttribute('href')).toBe('/progress');
+    expect(alert.querySelector('button')).toBeNull();
+  });
 });

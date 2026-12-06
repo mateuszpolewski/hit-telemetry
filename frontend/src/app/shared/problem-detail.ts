@@ -21,6 +21,14 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
+/**
+ * True when the request named something that does not exist for this user (404), or could not exist at
+ * all (400, e.g. a malformed id in a pasted link). Retrying cannot help; the screen should say so.
+ */
+export function isMissing(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && (error.status === 404 || error.status === 400);
+}
+
 function isProblemDetail(value: unknown): value is ProblemDetail {
   return typeof value === 'object' && value !== null && ('detail' in value || 'title' in value);
 }

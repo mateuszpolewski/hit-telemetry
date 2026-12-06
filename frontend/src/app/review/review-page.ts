@@ -2,7 +2,7 @@ import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorMessage } from '../shared/problem-detail';
+import { errorMessage, isMissing } from '../shared/problem-detail';
 import { RhythmChart } from './rhythm-chart';
 import { recordRate } from './rhythm-layout';
 import { YEAR_REVIEWS_URL, YearReview, yearReviewUrl } from './review.models';
@@ -30,6 +30,12 @@ export class ReviewPage {
       return fromRoute;
     }
     return this.chronologicalYears().at(-1);
+  });
+
+  /** False for a year typed or linked in that has no workouts; it is then not "yours". */
+  protected readonly trainedInSelectedYear = computed(() => {
+    const year = this.selectedYear();
+    return year !== undefined && this.chronologicalYears().includes(year);
   });
 
   private readonly http = inject(HttpClient);
@@ -106,6 +112,8 @@ export class ReviewPage {
   private remember(review: YearReview): void {
     this.loaded.update((loaded) => new Map(loaded).set(review.year, review));
   }
+
+  protected readonly isMissing = isMissing;
 
   protected describe(error: unknown): string {
     return errorMessage(error);

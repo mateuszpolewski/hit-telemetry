@@ -2,7 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorMessage } from '../shared/problem-detail';
+import { errorMessage, isMissing } from '../shared/problem-detail';
 import { CopyMarker } from './copy-marker';
 import { ExercisePicker } from './exercise-picker';
 import { CopySuggestionNotice } from './copy-suggestion-notice';
@@ -181,6 +181,8 @@ export class ProgressPage {
     );
     this.onSessionSaved();
   }
+
+  protected readonly isMissing = isMissing;
 
   protected describe(error: unknown): string {
     return errorMessage(error);

@@ -177,6 +177,11 @@ button {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
+
+  a {
+    color: var(--accent-text);
+    text-underline-offset: 0.2em;
+  }
 }
 
 /*

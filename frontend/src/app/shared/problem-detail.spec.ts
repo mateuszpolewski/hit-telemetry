@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorMessage } from './problem-detail';
+import { errorMessage, isMissing } from './problem-detail';
 
 describe('errorMessage', () => {
   it('prefers the problem detail', () => {
@@ -26,5 +26,18 @@ describe('errorMessage', () => {
 
   it('uses the message of plain errors', () => {
     expect(errorMessage(new Error('boom'))).toBe('boom');
+  });
+});
+
+describe('isMissing', () => {
+  it('is true for a resource that does not exist or an id that cannot', () => {
+    expect(isMissing(new HttpErrorResponse({ status: 404 }))).toBe(true);
+    expect(isMissing(new HttpErrorResponse({ status: 400 }))).toBe(true);
+  });
+
+  it('is false for failures worth retrying', () => {
+    expect(isMissing(new HttpErrorResponse({ status: 500 }))).toBe(false);
+    expect(isMissing(new HttpErrorResponse({ status: 0 }))).toBe(false);
+    expect(isMissing(new Error('boom'))).toBe(false);
   });
 });

@@ -59,10 +59,17 @@
       [attr.aria-busy]="progression.isLoading()"
     >
       @if (progression.error(); as error) {
-        <div class="alert" role="alert">
-          Could not load this exercise. {{ describe(error) }}
-          <button type="button" (click)="progression.reload()">Retry</button>
-        </div>
+        @if (isMissing(error)) {
+          <div class="alert" role="alert">
+            This exercise is not in your training history.
+            <a routerLink="/progress">Show your latest exercise</a>
+          </div>
+        } @else {
+          <div class="alert" role="alert">
+            Could not load this exercise. {{ describe(error) }}
+            <button type="button" (click)="progression.reload()">Retry</button>
+          </div>
+        }
       } @else if (shown(); as exercise) {
         @let s = stats();
         <!-- Keyed by exercise so a new exercise rebuilds the panel and rises in once its data has arrived. -->
