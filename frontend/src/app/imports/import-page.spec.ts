@@ -63,6 +63,44 @@ describe('ImportPage', () => {
     expect(rows[1].textContent).toContain('Missing column: reps');
   });
 
+  it('says what each file held, whatever it was called', async () => {
+    const completed = { status: 'COMPLETED' as const, totalRows: 1, insertedRows: 1, duplicateRows: 0 };
+    const element = await render([
+      importJob({
+        ...completed,
+        id: 'phone',
+        originalFilename: 'orca_share_media1796305984279_7534253375089028289.csv',
+        sourceFormat: 'FITNOTES',
+        firstSessionDate: '2025-03-12',
+        lastSessionDate: '2026-11-27',
+      }),
+      importJob({
+        ...completed,
+        id: 'named-wrong',
+        originalFilename: 'fitnotes.csv',
+        sourceFormat: 'STRONG',
+        firstSessionDate: '2026-03-03',
+        lastSessionDate: '2026-03-17',
+      }),
+      importJob({ ...completed, id: 'cardio', sourceFormat: 'GENERIC' }),
+      importJob({ ...completed, id: 'before-detection' }),
+      importJob({ id: 'pending' }),
+    ]);
+
+    const held = [...element.querySelectorAll('tbody tr')].map(
+      (row) => row.querySelector('.contents')?.textContent?.trim() ?? null,
+    );
+    expect(held).toEqual([
+      'FitNotes · Mar 12, 2025 – Nov 27, 2026',
+      'Strong · Mar 3 – Mar 17, 2026',
+      'CSV',
+      null,
+      null,
+    ]);
+    const name = element.querySelector<HTMLElement>('.filename')!;
+    expect(name.title).toBe('orca_share_media1796305984279_7534253375089028289.csv');
+  });
+
   it('shows the API problem detail when the list cannot be loaded', async () => {
     fixture = TestBed.createComponent(ImportPage);
     TestBed.tick();

@@ -67,7 +67,12 @@
         <tbody>
           @for (job of list; track job.id) {
             <tr animate.enter="enter-rise">
-              <td class="filename">{{ job.originalFilename }}</td>
+              <td>
+                <span class="filename" [title]="job.originalFilename">{{ job.originalFilename }}</span>
+                @if (contents(job); as held) {
+                  <span class="contents">{{ held }}</span>
+                }
+              </td>
               <td>
                 <span class="badge" [attr.data-status]="job.status">{{ statusLabels[job.status] }}</span>
               </td>

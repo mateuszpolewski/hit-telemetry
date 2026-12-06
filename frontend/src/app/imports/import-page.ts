@@ -1,9 +1,9 @@
-import { DatePipe, PercentPipe } from '@angular/common';
+import { DatePipe, formatDate, PercentPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, LOCALE_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { errorMessage } from '../shared/problem-detail';
-import { ImportJob, ImportStatus } from './import.models';
+import { ImportJob, ImportStatus, SOURCE_LABELS } from './import.models';
 import { IMPORTS_URL, ImportsApi } from './imports-api';
 
 type UploadState =
@@ -32,6 +32,7 @@ const STATUS_LABELS: Record<ImportStatus, string> = {
 export class ImportPage {
   private readonly api = inject(ImportsApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly locale = inject(LOCALE_ID);
 
   protected readonly jobs = httpResource<ImportJob[]>(() => IMPORTS_URL);
   protected readonly upload = signal<UploadState>({ kind: 'idle' });
@@ -84,6 +85,29 @@ export class ImportPage {
     if (file && !this.busy()) {
       this.start(file);
     }
+  }
+
+  /**
+   * What the file held, e.g. "FitNotes · Mar 12, 2025 – Nov 27, 2026", so an import is recognizable
+   * whatever the file was called. Null until the backend has read the file.
+   */
+  protected contents(job: ImportJob): string | null {
+    if (!job.sourceFormat) {
+      return null;
+    }
+    const source = SOURCE_LABELS[job.sourceFormat];
+    const { firstSessionDate: first, lastSessionDate: last } = job;
+    if (!first || !last) {
+      return source;
+    }
+    const day = (date: string, format: string) => formatDate(date, format, this.locale);
+    const span =
+      first === last
+        ? day(first, 'MMM d, y')
+        : first.slice(0, 4) === last.slice(0, 4)
+          ? `${day(first, 'MMM d')} – ${day(last, 'MMM d, y')}`
+          : `${day(first, 'MMM d, y')} – ${day(last, 'MMM d, y')}`;
+    return `${source} · ${span}`;
   }
 
   protected describe(error: unknown): string {

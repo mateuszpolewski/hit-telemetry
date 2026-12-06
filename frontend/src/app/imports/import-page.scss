@@ -115,10 +115,22 @@
   font-size: 0.75rem;
 }
 
+/* Phone exports get long generated names: cut them short (full name on hover); the line below says what the file held. */
 .filename {
+  display: block;
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  overflow-wrap: anywhere;
+}
+
+.contents {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 /* Job status: a coloured lamp + monospace label; in-flight jobs pulse. */
