@@ -19,12 +19,17 @@ export class ReviewPage {
 
   protected readonly years = httpResource<number[]>(() => YEAR_REVIEWS_URL);
 
+  /** Year tabs oldest to newest, so time reads left to right. */
+  protected readonly chronologicalYears = computed(() =>
+    this.years.hasValue() ? [...this.years.value()].sort((a, b) => a - b) : [],
+  );
+
   protected readonly selectedYear = computed(() => {
     const fromRoute = Number(this.year());
     if (Number.isInteger(fromRoute) && fromRoute > 0) {
       return fromRoute;
     }
-    return this.years.hasValue() ? this.years.value()[0] : undefined;
+    return this.chronologicalYears().at(-1);
   });
 
   protected readonly review = httpResource<YearReview>(() => {
