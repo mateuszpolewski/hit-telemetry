@@ -30,7 +30,7 @@ class SchemaMigrationIT {
 
     @Test
     void appliesAllMigrations() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
     }
 
     @Test
