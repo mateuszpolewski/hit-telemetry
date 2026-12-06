@@ -1,5 +1,6 @@
 package dev.polewski.hittelemetry.analytics.sessions;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -46,4 +47,19 @@ final class SessionMessages {
 
     /** Whether the set was actually done, as opposed to logged (e.g. copied forward) without doing it. */
     record UpdatePerformedRequest(@NotNull Boolean performed) {}
+
+    /**
+     * Marks every set of one exercise in sessions dated {@code from}..{@code to} (inclusive) as performed or
+     * not, e.g. to exclude weeks that were copied forward in the tracking app.
+     */
+    record UpdatePerformedRangeRequest(@NotNull LocalDate from, @NotNull LocalDate to, @NotNull Boolean performed) {
+
+        @AssertTrue(message = "must not be before from")
+        boolean isTo() {
+            return from == null || to == null || !to.isBefore(from);
+        }
+    }
+
+    /** How many sets and sessions actually changed; sets that already had the requested flag are not counted. */
+    record PerformedRangeResult(int updatedSets, int updatedSessions) {}
 }

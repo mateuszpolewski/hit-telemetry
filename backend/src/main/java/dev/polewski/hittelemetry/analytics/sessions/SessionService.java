@@ -1,5 +1,6 @@
 package dev.polewski.hittelemetry.analytics.sessions;
 
+import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.PerformedRangeResult;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.SessionDetail;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.SetDetail;
 import dev.polewski.hittelemetry.shared.error.ResourceNotFoundException;
@@ -76,6 +77,34 @@ class SessionService {
     @Transactional
     SetDetail updatePerformed(CurrentUser user, UUID setId, boolean performed) {
         return updateSet(user, setId, "performed = :value", performed, Types.BOOLEAN);
+    }
+
+    @Transactional
+    PerformedRangeResult updatePerformedInRange(
+            CurrentUser user, UUID exerciseId, LocalDate from, LocalDate to, boolean performed) {
+        var exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM exercises WHERE id = :id AND user_id = :userId)")
+                .param("id", exerciseId)
+                .param("userId", user.id())
+                .query(Boolean.class)
+                .single();
+        if (!exists) {
+            throw new ResourceNotFoundException("Exercise", exerciseId);
+        }
+        var sessionIds = jdbc.sql("""
+                        UPDATE workout_sets s SET performed = :performed
+                        FROM workout_sessions ws
+                        WHERE s.user_id = :userId AND s.exercise_id = :exerciseId AND s.performed <> :performed
+                          AND ws.id = s.session_id AND ws.user_id = s.user_id
+                          AND ws.session_date BETWEEN :from AND :to
+                        RETURNING s.session_id""")
+                .param("performed", performed)
+                .param("userId", user.id())
+                .param("exerciseId", exerciseId)
+                .param("from", from)
+                .param("to", to)
+                .query(UUID.class)
+                .list();
+        return new PerformedRangeResult(sessionIds.size(), (int) sessionIds.stream().distinct().count());
     }
 
     private SetDetail updateSet(CurrentUser user, UUID setId, String assignment, @Nullable Object value, int sqlType) {

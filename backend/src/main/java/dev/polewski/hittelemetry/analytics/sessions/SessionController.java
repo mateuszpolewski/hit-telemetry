@@ -1,7 +1,9 @@
 package dev.polewski.hittelemetry.analytics.sessions;
 
+import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.PerformedRangeResult;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.SessionDetail;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.SetDetail;
+import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdatePerformedRangeRequest;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdatePerformedRequest;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdateSessionRequest;
 import dev.polewski.hittelemetry.analytics.sessions.SessionMessages.UpdateSetRequest;
@@ -46,5 +48,12 @@ class SessionController {
     @PutMapping("/sets/{id}/performed")
     SetDetail updatePerformed(@PathVariable UUID id, @Valid @RequestBody UpdatePerformedRequest request) {
         return service.updatePerformed(currentUser.get(), id, request.performed());
+    }
+
+    @PutMapping("/exercises/{id}/performed")
+    PerformedRangeResult updatePerformedInRange(
+            @PathVariable UUID id, @Valid @RequestBody UpdatePerformedRangeRequest request) {
+        return service.updatePerformedInRange(
+                currentUser.get(), id, request.from(), request.to(), request.performed());
     }
 }
