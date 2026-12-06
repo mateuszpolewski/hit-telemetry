@@ -275,6 +275,7 @@
 
 <app-session-drawer
   [sessionId]="openSessionId()"
+  [focusExerciseId]="selectedId() ?? null"
   (closed)="openSessionId.set(null)"
   (saved)="onSessionSaved()"
 />

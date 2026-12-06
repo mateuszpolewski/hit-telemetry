@@ -28,7 +28,12 @@
           <ul class="sets">
             @for (setField of sessionForm.sets; track setField.id().value(); let i = $index) {
               @let set = setAt(i);
-              <li class="set" [class.not-performed]="!setField.performed().value()">
+              <li
+                class="set"
+                [class.not-performed]="!setField.performed().value()"
+                [class.focus]="isFocused(set)"
+                [attr.aria-current]="isFocused(set) ? 'true' : null"
+              >
                 <div class="set-summary">
                   <span class="set-name">{{ set.exerciseName }}</span>
                   <span class="muted">
