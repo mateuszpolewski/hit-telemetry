@@ -49,3 +49,8 @@ hit:
     abandoned-upload-check-interval: 1m
     max-file-size: 10MB
     max-receive-count: 3
+  analytics:
+    copy-suggestions:
+      # Identical sessions in a row (original + copies) before a run is suggested as copy-paste.
+      # Repeating a set exactly is common in HIT, so keep this well above a normal stall.
+      min-run: ${HIT_COPY_SUGGESTIONS_MIN_RUN:10}
