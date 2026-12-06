@@ -96,10 +96,18 @@ h2 {
   line-height: 1rem;
   white-space: nowrap;
   overflow: hidden;
+  container-type: inline-size;
 
   .rate {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+
+/* A phase too short for "1× / week" (e.g. the last weeks of a year on a phone) says just "1×". */
+@container (width < 4.5rem) {
+  .per-week {
+    display: none;
   }
 }
 
