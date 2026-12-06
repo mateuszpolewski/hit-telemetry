@@ -63,6 +63,8 @@ All screenshots show the author's real training history, imported from a FitNote
   <img src="docs/media/mobile-progress.png" width="260" alt="Progress on a phone with the exercise picker">
   &nbsp;
   <img src="docs/media/mobile-review.png" width="260" alt="Year in review on a phone">
+  &nbsp;
+  <img src="docs/media/mobile-session-drawer.png" width="260" alt="Session drawer on a phone with an excluded Leg Press set">
 </p>
 
 ## How an import works
