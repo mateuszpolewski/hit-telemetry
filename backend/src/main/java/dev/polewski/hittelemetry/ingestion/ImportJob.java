@@ -1,14 +1,19 @@
 package dev.polewski.hittelemetry.ingestion;
 
+import dev.polewski.hittelemetry.ingestion.csv.FileContents;
+import dev.polewski.hittelemetry.ingestion.csv.SourceFormat;
 import dev.polewski.hittelemetry.shared.error.InvalidStateException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
@@ -44,6 +49,16 @@ class ImportJob implements Persistable<UUID> {
     @Column(name = "duplicate_rows", nullable = false)
     private int duplicateRows;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source_format")
+    private @Nullable SourceFormat sourceFormat;
+
+    @Column(name = "first_session_date")
+    private @Nullable LocalDate firstSessionDate;
+
+    @Column(name = "last_session_date")
+    private @Nullable LocalDate lastSessionDate;
+
     @Column(name = "error_message")
     private @Nullable String errorMessage;
 
@@ -78,7 +93,8 @@ class ImportJob implements Persistable<UUID> {
         return switch (status) {
             case "PENDING" -> new ImportStatus.Pending();
             case "PROCESSING" -> new ImportStatus.Processing();
-            case "COMPLETED" -> new ImportStatus.Completed(totalRows, insertedRows, duplicateRows, requireCompletedAt());
+            case "COMPLETED" -> new ImportStatus.Completed(totalRows, insertedRows, duplicateRows, contents(),
+                    requireCompletedAt());
             case "FAILED" -> new ImportStatus.Failed(errorMessage == null ? "" : errorMessage, requireCompletedAt());
             default -> throw new IllegalStateException("Unknown import status " + status);
         };
@@ -92,14 +108,17 @@ class ImportJob implements Persistable<UUID> {
         }
     }
 
-    void complete(int totalRows, int insertedRows, int duplicateRows, Instant now) {
+    void complete(int totalRows, int insertedRows, int duplicateRows, FileContents contents, Instant now) {
         switch (status()) {
             case ImportStatus.Processing _ -> {
-                var completed = new ImportStatus.Completed(totalRows, insertedRows, duplicateRows, now);
+                var completed = new ImportStatus.Completed(totalRows, insertedRows, duplicateRows, contents, now);
                 this.status = completed.code();
                 this.totalRows = totalRows;
                 this.insertedRows = insertedRows;
                 this.duplicateRows = duplicateRows;
+                this.sourceFormat = contents.format();
+                this.firstSessionDate = contents.firstSession();
+                this.lastSessionDate = contents.lastSession();
                 this.completedAt = now;
             }
             case ImportStatus.Pending _, ImportStatus.Completed _, ImportStatus.Failed _ ->
@@ -122,6 +141,10 @@ class ImportJob implements Persistable<UUID> {
 
     private InvalidStateException illegalTransition(String action) {
         return new InvalidStateException("Cannot %s import job %s in status %s".formatted(action, id, status));
+    }
+
+    private @Nullable FileContents contents() {
+        return sourceFormat == null ? null : new FileContents(sourceFormat, firstSessionDate, lastSessionDate);
     }
 
     private Instant requireCompletedAt() {

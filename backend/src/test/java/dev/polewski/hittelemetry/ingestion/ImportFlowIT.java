@@ -3,8 +3,10 @@ package dev.polewski.hittelemetry.ingestion;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import dev.polewski.hittelemetry.ingestion.csv.SourceFormat;
 import dev.polewski.hittelemetry.TestcontainersConfiguration;
 import dev.polewski.hittelemetry.shared.security.DevAuthenticationFilter;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -67,6 +69,9 @@ class ImportFlowIT {
         assertThat(firstResult.totalRows()).isEqualTo(3);
         assertThat(firstResult.insertedRows()).isEqualTo(3);
         assertThat(firstResult.duplicateRows()).isZero();
+        assertThat(firstResult.sourceFormat()).isEqualTo(SourceFormat.HIT_TELEMETRY);
+        assertThat(firstResult.firstSessionDate()).isEqualTo(LocalDate.of(2026, 3, 14));
+        assertThat(firstResult.lastSessionDate()).isEqualTo(LocalDate.of(2026, 3, 17));
 
         var second = createImport(user, "history-again.csv");
         upload(second, CSV);
