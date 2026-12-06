@@ -139,6 +139,16 @@
   }
 }
 
+.exclude-button {
+  margin-left: auto;
+  font-size: 0.8125rem;
+}
+
+.range-message {
+  font-size: 0.875rem;
+  color: var(--accent-text);
+}
+
 .notice {
   display: flex;
   gap: 0.75rem;

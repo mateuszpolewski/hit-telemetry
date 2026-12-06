@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { ExcludeRangeDialog } from './exclude-range-dialog';
 import { ProgressPage } from './progress-page';
 import { EXERCISES_URL, ExerciseProgression, ExerciseSummary, progressionUrl } from './progression.models';
 
@@ -158,6 +160,30 @@ describe('ProgressPage', () => {
     const rows = element.querySelectorAll('#session-table tbody tr');
     expect(rows).toHaveLength(4);
     expect(rows[3].textContent).toContain('Not performed');
+  });
+
+  it('opens the range dialog for the shown exercise and reloads after it is applied', async () => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    await respond(EXERCISES_URL, [chestPress]);
+    await respond(progressionUrl('chest'), progression(chestPress));
+
+    (element.querySelector('.exclude-button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const dialog = fixture.debugElement.query(By.directive(ExcludeRangeDialog));
+    expect(dialog.nativeElement.querySelector('dialog').open).toBe(true);
+    expect(dialog.nativeElement.textContent).toContain('Chest Press');
+
+    (dialog.componentInstance as ExcludeRangeDialog).applied.emit({
+      mode: 'exclude',
+      result: { updatedSets: 6, updatedSessions: 3 },
+    });
+    await respond(EXERCISES_URL, [chestPress]);
+    http.expectOne(progressionUrl('chest')).flush(progression(chestPress));
+    await fixture.whenStable();
+
+    expect(element.querySelector('.range-message')?.textContent).toContain('Excluded 3 sessions.');
   });
 
   it('reports a failed load with the problem detail', async () => {
