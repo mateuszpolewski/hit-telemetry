@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { TrendStatus } from './progression.models';
 
-const LABELS: Record<TrendStatus, string> = {
+export const TREND_LABELS: Record<TrendStatus, string> = {
   PROGRESSING: 'Progressing',
   PLATEAU: 'Plateau',
   INSUFFICIENT_DATA: 'Not enough data',
@@ -72,5 +72,5 @@ const LABELS: Record<TrendStatus, string> = {
 })
 export class TrendBadge {
   readonly status = input.required<TrendStatus>();
-  protected readonly label = computed(() => LABELS[this.status()]);
+  protected readonly label = computed(() => TREND_LABELS[this.status()]);
 }

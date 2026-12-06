@@ -19,9 +19,9 @@
   overflow-y: auto;
   scrollbar-width: thin;
 
+  /* Narrow screens pick from app-exercise-picker instead, so the chart is not pushed below the fold. */
   @media (width < 56rem) {
-    position: static;
-    max-height: none;
+    display: none;
   }
 }
 
@@ -277,8 +277,6 @@
 }
 
 .table-scroll {
-  overflow-x: auto;
-
   th,
   td {
     white-space: nowrap;

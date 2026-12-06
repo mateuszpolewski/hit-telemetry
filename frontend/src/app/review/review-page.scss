@@ -170,6 +170,8 @@
 
   .gains {
     flex: 999 1 32rem;
+    /* Lets the panel shrink below its table so the table scrolls inside it on narrow screens. */
+    min-width: 0;
   }
 
   .side {
@@ -178,10 +180,6 @@
     display: grid;
     gap: 1.5rem;
   }
-}
-
-.table-scroll {
-  overflow-x: auto;
 }
 
 .num {
@@ -193,6 +191,21 @@
 
 .gains td:first-child {
   min-width: 9rem;
+}
+
+/* Phones keep what the ranking is about (best and kilograms gained); the rest would push it off-screen. */
+@media (width < 40rem) {
+  .gains {
+    .first,
+    th:last-child,
+    .relative {
+      display: none;
+    }
+
+    td:first-child {
+      min-width: 0;
+    }
+  }
 }
 
 .exercise-link {
