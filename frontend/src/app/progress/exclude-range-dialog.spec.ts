@@ -174,6 +174,19 @@ describe('ExcludeRangeDialog', () => {
     expect(applyButton().textContent!.trim()).toBe('Exclude 2 sessions');
   });
 
+  it('keeps its content while it fades out, and starts fresh when opened again', async () => {
+    await pick('2026-03-10', '2026-03-24');
+
+    fixture.componentRef.setInput('exercise', null);
+    await fixture.whenStable();
+    expect(element.querySelector('dialog')!.open).toBe(false);
+    expect(element.querySelectorAll('.sessions li')).toHaveLength(3);
+
+    fixture.componentRef.setInput('exercise', LEG_PRESS);
+    await fixture.whenStable();
+    expect(dateInputs().map((input) => input.value)).toEqual(['', '']);
+  });
+
   it('rejects a range that ends before it starts', async () => {
     await pick('2026-03-24', '2026-03-10');
 

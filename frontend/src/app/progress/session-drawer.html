@@ -4,8 +4,8 @@
       <div>
         <p class="eyebrow">Workout session</p>
         <h2 id="session-drawer-title">
-          @if (session.hasValue()) {
-            {{ session.value().date | date: 'EEEE, MMM d, y' }}
+          @if (loaded(); as shownSession) {
+            {{ shownSession.date | date: 'EEEE, MMM d, y' }}
           } @else {
             Session
           }
@@ -22,7 +22,7 @@
           Could not load this session. {{ describe(error) }}
           <button type="button" (click)="session.reload()">Retry</button>
         </div>
-      } @else if (session.hasValue()) {
+      } @else if (loaded()) {
         <section aria-labelledby="sets-heading">
           <h3 id="sets-heading">Sets</h3>
           <ul class="sets">
@@ -109,7 +109,7 @@
             type="submit"
             class="primary"
             [disabled]="
-              !session.hasValue() || sessionForm().invalid() || sessionForm().submitting()
+              !loaded() || sessionForm().invalid() || sessionForm().submitting()
             "
           >
             {{ sessionForm().submitting() ? 'Saving…' : 'Save' }}

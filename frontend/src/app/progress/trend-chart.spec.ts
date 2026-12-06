@@ -36,6 +36,23 @@ describe('TrendChart', () => {
     expect(element.querySelector('svg')?.getAttribute('aria-label')).toContain('4 sessions, latest 96 kg');
   });
 
+  it('draws the trace in from left to right and redraws it only for new data', async () => {
+    await render({});
+
+    const delays = () => [...element.querySelectorAll<SVGPathElement>('path.line')].map((p) => parseInt(p.style.animationDelay));
+    const first = element.querySelector('path.line')!;
+    expect(delays()[0]).toBe(0);
+    expect(delays()[1]).toBeGreaterThan(delays()[0]);
+
+    fixture.componentRef.setInput('activeIndex', 1);
+    await fixture.whenStable();
+    expect(element.querySelector('path.line')).toBe(first);
+
+    fixture.componentRef.setInput('points', [...POINTS]);
+    await fixture.whenStable();
+    expect(element.querySelector('path.line')).not.toBe(first);
+  });
+
   it('marks flagged points only when they have a legend label', async () => {
     await render({});
     expect(element.querySelectorAll('circle.marker')).toHaveLength(0);

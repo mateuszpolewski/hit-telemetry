@@ -58,9 +58,20 @@ export class ExcludeRangeDialog {
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
+  /**
+   * The exercise on screen. It outlives `exercise` while the dialog plays its closing transition, so the
+   * content does not blank out as it fades away.
+   */
+  protected readonly shown = linkedSignal<ExerciseProgression | null, ExerciseProgression | null>({
+    source: this.exercise,
+    computation: (next, previous) => next ?? previous?.value ?? null,
+  });
+
+  /** Reset on every opening; kept as it was while closing. */
   protected readonly model = linkedSignal<ExerciseProgression | null, RangeForm>({
     source: this.exercise,
-    computation: () => ({ from: '', to: '', ...untracked(this.initialRange) }),
+    computation: (exercise, previous) =>
+      exercise === null && previous ? previous.value : { from: '', to: '', ...untracked(this.initialRange) },
   });
   protected readonly rangeForm = form(this.model, (path) => {
     required(path.from, { message: 'Pick the first date' });
@@ -79,7 +90,7 @@ export class ExcludeRangeDialog {
     if (!from || !to || to < from) {
       return [];
     }
-    return (this.exercise()?.sessions ?? []).filter((s) => s.date >= from && s.date <= to);
+    return (this.shown()?.sessions ?? []).filter((s) => s.date >= from && s.date <= to);
   });
 
   /** How many sessions in range each action would change. */
@@ -99,6 +110,9 @@ export class ExcludeRangeDialog {
   >({
     source: () => ({ exercise: this.exercise(), counts: this.counts() }),
     computation: ({ exercise, counts }, previous) => {
+      if (exercise === null) {
+        return previous?.value ?? 'exclude';
+      }
       const current = previous && previous.source.exercise === exercise ? previous.value : 'exclude';
       const other: Mode = current === 'exclude' ? 'include' : 'exclude';
       return counts[current] === 0 && counts[other] > 0 ? other : current;

@@ -33,13 +33,27 @@
       </g>
 
       <g aria-hidden="true">
-        @if (kind() === 'column') {
-          @for (column of columns(); track column.index) {
-            <path class="column" [class.active]="column.index === activeIndex()" [attr.d]="column.d" />
-          }
-        } @else {
-          @for (d of linePaths(); track $index) {
-            <path class="line" [attr.d]="d" />
+        <!-- Keyed by the points array, so the data marks are rebuilt and draw in only when the data changes, not on resize. -->
+        @for (drawn of [{ points: points() }]; track drawn.points) {
+          @if (kind() === 'column') {
+            @for (column of columns(); track column.index) {
+              <path
+                class="column grow"
+                [class.active]="column.index === activeIndex()"
+                [attr.d]="column.d"
+                [style.animation-delay.ms]="column.delay"
+              />
+            }
+          } @else {
+            @for (line of linePaths(); track $index) {
+              <path
+                class="line draw"
+                pathLength="1"
+                [attr.d]="line.d"
+                [style.animation-delay.ms]="line.delay"
+                [style.animation-duration.ms]="line.duration"
+              />
+            }
           }
         }
 
@@ -47,15 +61,17 @@
           <line class="crosshair" [attr.x1]="a.x" [attr.x2]="a.x" [attr.y1]="geo.plot.top" [attr.y2]="geo.plot.bottom" />
         }
 
-        @for (marker of markers(); track $index) {
-          <circle class="marker" [attr.cx]="marker.x" [attr.cy]="marker.y" r="5" />
-        }
-
-        @if (endpoint(); as end) {
-          @if (kind() === 'line') {
-            <circle class="dot" [attr.cx]="end.x" [attr.cy]="end.y" r="4" />
+        @for (drawn of [{ points: points() }]; track drawn.points) {
+          @for (marker of markers(); track $index) {
+            <circle class="marker pop" [attr.cx]="marker.x" [attr.cy]="marker.y" r="5" [style.animation-delay.ms]="marker.delay" />
           }
-          <text class="end-label" [attr.x]="end.labelX" [attr.y]="end.y" dominant-baseline="middle">{{ end.label }}</text>
+
+          @if (endpoint(); as end) {
+            @if (kind() === 'line') {
+              <circle class="dot settle" [attr.cx]="end.x" [attr.cy]="end.y" r="4" />
+            }
+            <text class="end-label settle" [attr.x]="end.labelX" [attr.y]="end.y" dominant-baseline="middle">{{ end.label }}</text>
+          }
         }
 
         @if (active(); as a) {

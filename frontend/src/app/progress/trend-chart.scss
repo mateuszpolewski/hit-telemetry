@@ -117,6 +117,56 @@ svg {
   stroke-width: 2.5;
 }
 
+/* Draw-in when new data arrives; delays and durations come from the x position (trend-chart.ts). */
+.draw {
+  stroke-dasharray: 1;
+  animation: draw-line linear both;
+}
+
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.grow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grow-up 420ms var(--ease-out) both;
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-in 320ms var(--ease-out) both;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  60% {
+    transform: scale(1.3);
+  }
+}
+
+/* The end dot and label appear once the trace has reached them (DRAW_MS in trend-chart.ts). */
+.settle {
+  animation: fade-in var(--duration) ease-out 700ms both;
+}
+
 .crosshair {
   stroke: var(--text-muted);
   stroke-width: 1;
@@ -144,6 +194,7 @@ svg {
   pointer-events: none;
   white-space: nowrap;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  animation: fade-in var(--duration-fast) ease-out both;
 
   &.flip {
     transform: translateX(calc(-100% - 12px));

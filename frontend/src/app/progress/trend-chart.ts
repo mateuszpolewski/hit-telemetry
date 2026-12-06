@@ -31,6 +31,8 @@ const BAR_MAX = 24;
 const BAR_GAP = 2;
 /** Room for one date label ("Mar 2025") plus breathing space. */
 const MIN_LABEL_GAP = 80;
+/** How long new data takes to draw in from the left edge to the right. */
+const DRAW_MS = 700;
 
 
 /**
@@ -108,12 +110,18 @@ export class TrendChart {
     };
   });
 
+  /**
+   * One path per run of values, each with the timing that makes the whole trace draw left to right at one
+   * speed when new data arrives (gaps are skipped over, not drawn).
+   */
   protected readonly linePaths = computed(() => {
     const { xs, ys } = this.geometry();
     const indexed = ys.map((yValue, i) => ({ x: xs[i], y: yValue }));
-    return segments(indexed, (p) => p.y !== null).map((run) =>
-      run.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y!.toFixed(1)}`).join(' '),
-    );
+    return segments(indexed, (p) => p.y !== null).map((run) => ({
+      d: run.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y!.toFixed(1)}`).join(' '),
+      delay: this.drawTime(run[0].x),
+      duration: Math.max(this.drawTime(run.at(-1)!.x) - this.drawTime(run[0].x), 60),
+    }));
   });
 
   /** Columns grow from the baseline with a 4px rounded data end and a square foot. */
@@ -129,7 +137,7 @@ export class TrendChart {
       const d =
         `M${x0},${plot.bottom} V${top + r} Q${x0},${top} ${x0 + r},${top} ` +
         `H${x1 - r} Q${x1},${top} ${x1},${top + r} V${plot.bottom} Z`;
-      return [{ index: i, d }];
+      return [{ index: i, d, delay: this.drawTime(xs[i]) }];
     });
   });
 
@@ -138,8 +146,16 @@ export class TrendChart {
       return [];
     }
     const { xs, ys } = this.geometry();
-    return this.points().flatMap((p, i) => (p.marked && ys[i] !== null ? [{ x: xs[i], y: ys[i]! }] : []));
+    return this.points().flatMap((p, i) =>
+      p.marked && ys[i] !== null ? [{ x: xs[i], y: ys[i]!, delay: this.drawTime(xs[i]) }] : [],
+    );
   });
+
+  /** When the left-to-right draw-in reaches `x`, in ms. */
+  private drawTime(x: number): number {
+    const { plot } = this.geometry();
+    return Math.round(((x - plot.left) / Math.max(plot.right - plot.left, 1)) * DRAW_MS);
+  }
 
   /** Text of the end label, known before layout so the plot can leave room for it. */
   private readonly endLabel = computed(() => {

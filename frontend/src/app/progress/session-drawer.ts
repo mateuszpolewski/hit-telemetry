@@ -2,7 +2,6 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
   Component,
-  computed,
   effect,
   ElementRef,
   inject,
@@ -60,7 +59,20 @@ export class SessionDrawer {
     return id ? sessionUrl(id) : undefined;
   });
 
-  private readonly loaded = computed(() => (this.session.hasValue() ? this.session.value() : undefined));
+  /**
+   * The session on screen. While the drawer slides out (no `sessionId`) it keeps the last one, so the
+   * content does not blank out mid-transition; a newly opened session replaces it once loaded.
+   */
+  protected readonly loaded = linkedSignal<
+    { id: string | null; value: SessionDetail | undefined },
+    SessionDetail | undefined
+  >({
+    source: () => ({
+      id: this.sessionId(),
+      value: this.session.hasValue() ? this.session.value() : undefined,
+    }),
+    computation: ({ id, value }, previous) => (id === null ? previous?.value : value),
+  });
 
   protected readonly model = linkedSignal(() => toForm(this.loaded()));
   protected readonly sessionForm = form(this.model, (path) => {

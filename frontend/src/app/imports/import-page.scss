@@ -28,7 +28,10 @@
   background: var(--surface);
   text-align: center;
   cursor: pointer;
-  transition: border-color 120ms, background-color 120ms;
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast),
+    scale var(--duration) var(--ease-out);
 
   &:hover,
   &.active,
@@ -40,6 +43,11 @@
   &:focus-within {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  /* A file dragged over the page: the drop target leans in to meet it. */
+  &.active {
+    scale: 1.01;
   }
 
   &.busy {
@@ -66,6 +74,7 @@
 
     &::-webkit-progress-value {
       background: var(--accent);
+      transition: width var(--duration) var(--ease-out);
     }
 
     &::-moz-progress-bar {
@@ -131,6 +140,7 @@
     height: 0.4375rem;
     border-radius: 50%;
     background: var(--lamp);
+    transition: background-color 400ms;
   }
 
   &[data-status='COMPLETED'] {
@@ -139,6 +149,12 @@
 
   &[data-status='FAILED'] {
     --lamp: var(--danger);
+  }
+
+  /* The lamp flares once when a job finishes. */
+  &[data-status='COMPLETED']::before,
+  &[data-status='FAILED']::before {
+    animation: land 600ms var(--ease-out);
   }
 
   &[data-status='PROCESSING'],
@@ -151,15 +167,16 @@
   }
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.25;
+@keyframes land {
+  40% {
+    scale: 1.8;
+    box-shadow: 0 0 10px var(--lamp);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .badge::before {
-    animation: none !important;
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
   }
 }
 

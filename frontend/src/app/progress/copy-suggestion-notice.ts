@@ -32,6 +32,10 @@ import { CopySuggestion, describeSets } from './copy-suggestions';
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+    }
+
     .notice {
       display: flex;
       gap: 0.75rem;

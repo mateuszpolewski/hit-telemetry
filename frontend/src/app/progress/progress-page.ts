@@ -103,6 +103,8 @@ export class ProgressPage {
   });
 
   protected readonly dismissing = signal<CopySuggestion | null>(null);
+  /** The run just confirmed as real; only its notice animates away, not those left behind on navigation. */
+  protected readonly dismissed = signal<CopySuggestion | null>(null);
   /** Failed "They're real" request, cleared when another exercise is selected. */
   protected readonly dismissError = linkedSignal<string | undefined, string | null>({
     source: this.selectedId,
@@ -161,6 +163,7 @@ export class ProgressPage {
     this.dismissError.set(null);
     try {
       await this.copyApi.dismiss(suggestion);
+      this.dismissed.set(suggestion);
       this.copySuggestions.reload();
     } catch (error) {
       this.dismissError.set(`Could not save: ${errorMessage(error)}`);

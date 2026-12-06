@@ -8,15 +8,47 @@ dialog {
   color: var(--text);
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
   overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  /* allow-discrete keeps the dialog in the top layer and displayed until the closing fade has finished. */
+  transition:
+    opacity 160ms ease-in,
+    transform 160ms ease-in,
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
 
   &[open] {
     display: flex;
     flex-direction: column;
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--duration);
+    transition-timing-function: var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
   }
 
   &::backdrop {
+    background: rgb(0 0 0 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background-color var(--duration),
+      backdrop-filter var(--duration),
+      overlay var(--duration) allow-discrete,
+      display var(--duration) allow-discrete;
+  }
+
+  &[open]::backdrop {
     background: rgb(0 0 0 / 0.55);
     backdrop-filter: blur(2px);
+
+    @starting-style {
+      background: rgb(0 0 0 / 0);
+      backdrop-filter: blur(0);
+    }
   }
 }
 
