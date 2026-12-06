@@ -179,6 +179,15 @@ button {
   color: var(--text);
 }
 
+/*
+ * Wide tables scroll inside their card on narrow screens instead of widening the page. Positioned so
+ * absolutely placed content (e.g. visually hidden header text) is clipped with the table, not the page.
+ */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

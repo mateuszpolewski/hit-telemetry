@@ -4,6 +4,7 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { RouterLink } from '@angular/router';
 import { errorMessage } from '../shared/problem-detail';
 import { CopyMarker } from './copy-marker';
+import { ExercisePicker } from './exercise-picker';
 import { CopySuggestionNotice } from './copy-suggestion-notice';
 import { COPY_SUGGESTIONS_URL, CopySuggestion, CopySuggestionsApi } from './copy-suggestions';
 import {
@@ -26,6 +27,7 @@ import { ChartPoint, TrendChart } from './trend-chart';
     DatePipe,
     DecimalPipe,
     ExcludeRangeDialog,
+    ExercisePicker,
     RouterLink,
     SessionDrawer,
     TrendBadge,

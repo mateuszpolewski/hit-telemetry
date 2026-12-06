@@ -117,7 +117,7 @@
                   <thead>
                     <tr>
                       <th scope="col">Exercise</th>
-                      <th scope="col" class="num">First</th>
+                      <th scope="col" class="num first">First</th>
                       <th scope="col" class="num">Best</th>
                       <th scope="col" class="num">Change</th>
                       <th scope="col">
@@ -133,7 +133,7 @@
                             g.name
                           }}</a>
                         </td>
-                        <td class="num muted">{{ g.firstE1rmKg | number: '1.0-1' }} kg</td>
+                        <td class="num muted first">{{ g.firstE1rmKg | number: '1.0-1' }} kg</td>
                         <td class="num">{{ g.bestE1rmKg | number: '1.0-1' }} kg</td>
                         <td class="num up">+{{ g.change | number: '1.0-1' }}</td>
                         <td class="relative">

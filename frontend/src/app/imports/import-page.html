@@ -55,47 +55,51 @@
     @if (list.length === 0) {
       <p class="muted">No imports yet. Your first upload will show up here.</p>
     } @else {
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">File</th>
-            <th scope="col">Status</th>
-            <th scope="col">Result</th>
-            <th scope="col">Uploaded</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (job of list; track job.id) {
-            <tr animate.enter="enter-rise">
-              <td>
-                <span class="filename" [title]="job.originalFilename">{{ job.originalFilename }}</span>
-                @if (contents(job); as held) {
-                  <span class="contents">{{ held }}</span>
-                }
-              </td>
-              <td>
-                <span class="badge" [attr.data-status]="job.status">{{ statusLabels[job.status] }}</span>
-              </td>
-              <td>
-                @switch (job.status) {
-                  @case ('COMPLETED') {
-                    {{ job.insertedRows }} new · {{ job.duplicateRows }} duplicate · {{ job.totalRows }} total
-                  }
-                  @case ('FAILED') {
-                    <span class="error-text">{{ job.errorMessage }}</span>
-                  }
-                  @default {
-                    <span class="muted">—</span>
-                  }
-                }
-              </td>
-              <td>
-                <time [attr.datetime]="job.createdAt">{{ job.createdAt | date: 'medium' }}</time>
-              </td>
+      <div class="table-scroll">
+        <table class="jobs">
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Status</th>
+              <th scope="col">Result</th>
+              <th scope="col">Uploaded</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (job of list; track job.id) {
+              <tr animate.enter="enter-rise">
+                <td>
+                  <span class="filename" [title]="job.originalFilename">{{ job.originalFilename }}</span>
+                  @if (contents(job); as held) {
+                    <span class="contents">{{ held }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="badge" [attr.data-status]="job.status">{{ statusLabels[job.status] }}</span>
+                </td>
+                <td>
+                  @switch (job.status) {
+                    @case ('COMPLETED') {
+                      <span class="count">{{ job.insertedRows }} new</span> ·
+                      <span class="count">{{ job.duplicateRows }} duplicate</span> ·
+                      <span class="count">{{ job.totalRows }} total</span>
+                    }
+                    @case ('FAILED') {
+                      <span class="error-text">{{ job.errorMessage }}</span>
+                    }
+                    @default {
+                      <span class="muted">—</span>
+                    }
+                  }
+                </td>
+                <td>
+                  <time [attr.datetime]="job.createdAt">{{ job.createdAt | date: 'medium' }}</time>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   } @else {
     <p class="muted">Loading imports…</p>
