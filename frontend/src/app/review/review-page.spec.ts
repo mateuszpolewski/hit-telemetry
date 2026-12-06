@@ -91,6 +91,8 @@ describe('ReviewPage', () => {
     await respond(yearReviewUrl(2026), review2026);
 
     expect(text('h1')).toBe('Your 2026');
+    expect([...element.querySelectorAll('.years a')].map((a) => a.textContent)).toEqual(['2025', '2026']);
+    expect(element.querySelector('.years [aria-current="page"]')?.textContent).toBe('2026');
     expect(text('.stats')).toContain('+6 vs 2025');
     expect(text('.stats')).toContain('Typical rest now 7 days');
     expect(text('.stats')).toContain('was 3 d until Feb 26');

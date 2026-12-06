@@ -25,7 +25,7 @@
       }
     </div>
     <nav class="years" aria-label="Year">
-      @for (y of years.value(); track y) {
+      @for (y of chronologicalYears(); track y) {
         <a
           [routerLink]="['/review', y]"
           [class.selected]="y === selectedYear()"
