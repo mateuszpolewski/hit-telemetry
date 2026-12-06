@@ -30,6 +30,9 @@
                 <span class="exercise-meta">
                   <app-trend-badge [status]="exercise.trend.status" />
                   <span class="muted">
+                    @if (copiesByExercise().get(exercise.id); as copies) {
+                      <app-copy-marker [count]="copies" />
+                    }
                     @if (exercise.latestE1rmKg !== null) {
                       {{ exercise.latestE1rmKg | number: '1.0-1' }} kg ·
                     }
@@ -59,10 +62,23 @@
         <header class="detail-header">
           <h1>{{ exercise.name }}</h1>
           <app-trend-badge [status]="exercise.trend.status" />
-          <button type="button" class="exclude-button" (click)="excluding.set(true)">
+          <button type="button" class="exclude-button" (click)="openExclude()">
             Exclude date range…
           </button>
         </header>
+
+        @for (suggestion of shownSuggestions(); track suggestion.originalDate) {
+          <app-copy-suggestion-notice
+            [suggestion]="suggestion"
+            [busy]="dismissing() !== null"
+            [saving]="dismissing() === suggestion"
+            (review)="openExclude({ from: suggestion.from, to: suggestion.to })"
+            (dismiss)="dismiss(suggestion)"
+          />
+        }
+        @if (dismissError(); as message) {
+          <p class="alert" role="alert">{{ message }}</p>
+        }
 
         @if (rangeMessage(); as message) {
           <p class="range-message" role="status">{{ message }}</p>
@@ -241,6 +257,7 @@
 
 <app-exclude-range-dialog
   [exercise]="excluding() ? (shown() ?? null) : null"
+  [initialRange]="excludeRange()"
   (closed)="excluding.set(false)"
   (applied)="onRangeApplied($event)"
 />

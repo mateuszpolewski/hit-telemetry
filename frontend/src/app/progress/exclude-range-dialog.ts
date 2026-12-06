@@ -9,6 +9,7 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { form, FormField, required, submit, validate } from '@angular/forms/signals';
@@ -45,6 +46,8 @@ export class ExcludeRangeDialog {
   private readonly api = inject(SessionsApi);
 
   readonly exercise = input<ExerciseProgression | null>(null);
+  /** Dates to start with, e.g. from a copy-paste suggestion; empty otherwise. */
+  readonly initialRange = input<{ from: string; to: string } | null>(null);
   readonly closed = output<void>();
   readonly applied = output<RangeApplied>();
 
@@ -57,7 +60,7 @@ export class ExcludeRangeDialog {
 
   protected readonly model = linkedSignal<ExerciseProgression | null, RangeForm>({
     source: this.exercise,
-    computation: () => ({ from: '', to: '' }),
+    computation: () => ({ from: '', to: '', ...untracked(this.initialRange) }),
   });
   protected readonly rangeForm = form(this.model, (path) => {
     required(path.from, { message: 'Pick the first date' });
