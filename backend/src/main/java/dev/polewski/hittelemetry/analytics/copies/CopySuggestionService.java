@@ -3,6 +3,7 @@ package dev.polewski.hittelemetry.analytics.copies;
 import dev.polewski.hittelemetry.analytics.copies.CopyRunDetector.LoggedSession;
 import dev.polewski.hittelemetry.analytics.copies.CopyRunDetector.SetValue;
 import dev.polewski.hittelemetry.analytics.copies.CopySuggestionMessages.CopySuggestion;
+import dev.polewski.hittelemetry.analytics.copies.CopySuggestionMessages.DismissedRun;
 import dev.polewski.hittelemetry.shared.error.ResourceNotFoundException;
 import dev.polewski.hittelemetry.shared.security.CurrentUser;
 import java.time.LocalDate;
@@ -95,6 +96,39 @@ class CopySuggestionService {
                 .param("originalDate", originalDate)
                 .param("to", to)
                 .update();
+    }
+
+    /** Runs confirmed as real, most recently confirmed first. */
+    @Transactional(readOnly = true)
+    List<DismissedRun> dismissedRuns(CurrentUser user) {
+        return jdbc.sql("""
+                        SELECT d.exercise_id, e.display_name, d.original_date, d.to_date
+                        FROM copy_suggestion_dismissals d
+                        JOIN exercises e ON e.id = d.exercise_id AND e.user_id = d.user_id
+                        WHERE d.user_id = :userId
+                        ORDER BY d.created_at DESC, e.display_name, d.original_date""")
+                .param("userId", user.id())
+                .query((rs, _) -> new DismissedRun(
+                        rs.getObject("exercise_id", UUID.class),
+                        rs.getString("display_name"),
+                        rs.getObject("original_date", LocalDate.class),
+                        rs.getObject("to_date", LocalDate.class)))
+                .list();
+    }
+
+    /** Undoes a confirmation, so the run is suggested again while it is still a copy-paste candidate. */
+    @Transactional
+    void undoDismissal(CurrentUser user, UUID exerciseId, LocalDate originalDate) {
+        var deleted = jdbc.sql("""
+                        DELETE FROM copy_suggestion_dismissals
+                        WHERE user_id = :userId AND exercise_id = :exerciseId AND original_date = :originalDate""")
+                .param("userId", user.id())
+                .param("exerciseId", exerciseId)
+                .param("originalDate", originalDate)
+                .update();
+        if (deleted == 0) {
+            throw new ResourceNotFoundException("Dismissal", exerciseId + "/" + originalDate);
+        }
     }
 
     private Map<Dismissal, LocalDate> dismissals(CurrentUser user) {

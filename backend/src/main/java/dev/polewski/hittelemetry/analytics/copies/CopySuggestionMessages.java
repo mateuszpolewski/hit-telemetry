@@ -25,6 +25,9 @@ final class CopySuggestionMessages {
             int sessionCount,
             List<SetValue> sets) {}
 
+    /** A run confirmed as real training, up to and including {@code to}; undoing it suggests the run again. */
+    record DismissedRun(UUID exerciseId, String exerciseName, LocalDate originalDate, LocalDate to) {}
+
     /** Confirms a suggested run as real training, up to and including {@code to}. */
     record DismissRequest(@NotNull UUID exerciseId, @NotNull LocalDate originalDate, @NotNull LocalDate to) {
 
