@@ -87,10 +87,19 @@
               animate.enter="enter-rise"
               [animate.leave]="dismissed() === suggestion ? 'leave-sink' : []"
               [suggestion]="suggestion"
-              [busy]="dismissing() !== null"
+              [busy]="dismissing() !== null || undoing() !== null"
               [saving]="dismissing() === suggestion"
               (review)="openExclude({ from: suggestion.from, to: suggestion.to })"
               (dismiss)="dismiss(suggestion)"
+            />
+          }
+          @for (run of shownDismissals(); track run.originalDate) {
+            <app-confirmed-run-note
+              animate.enter="enter-rise"
+              [run]="run"
+              [busy]="dismissing() !== null || undoing() !== null"
+              [saving]="undoing() === run"
+              (undo)="undoDismissal(run)"
             />
           }
           @if (dismissError(); as message) {

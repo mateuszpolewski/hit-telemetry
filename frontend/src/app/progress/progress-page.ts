@@ -3,10 +3,17 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorMessage, isMissing } from '../shared/problem-detail';
+import { ConfirmedRunNote } from './confirmed-run-note';
 import { CopyMarker } from './copy-marker';
 import { ExercisePicker } from './exercise-picker';
 import { CopySuggestionNotice } from './copy-suggestion-notice';
-import { COPY_SUGGESTIONS_URL, CopySuggestion, CopySuggestionsApi } from './copy-suggestions';
+import {
+  COPY_DISMISSALS_URL,
+  COPY_SUGGESTIONS_URL,
+  CopySuggestion,
+  CopySuggestionsApi,
+  DismissedRun,
+} from './copy-suggestions';
 import {
   EXERCISES_URL,
   ExerciseProgression,
@@ -23,6 +30,7 @@ import { ChartPoint, TrendChart } from './trend-chart';
 @Component({
   selector: 'app-progress-page',
   imports: [
+    ConfirmedRunNote,
     CopyMarker,
     CopySuggestionNotice,
     DatePipe,
@@ -58,6 +66,9 @@ export class ProgressPage {
 
   /** Suspected copy-paste runs; a failed load only hides them, the page works without. */
   protected readonly copySuggestions = httpResource<CopySuggestion[]>(() => COPY_SUGGESTIONS_URL);
+
+  /** Runs confirmed as real; like the suggestions, a failed load only hides them. */
+  protected readonly dismissedRuns = httpResource<DismissedRun[]>(() => COPY_DISMISSALS_URL);
 
   /** Copies awaiting review per exercise id, for the list marker. */
   protected readonly copiesByExercise = computed(() => {
@@ -106,10 +117,19 @@ export class ProgressPage {
     );
   });
 
+  protected readonly shownDismissals = computed(() => {
+    const id = this.shown()?.id;
+    return (this.dismissedRuns.hasValue() ? this.dismissedRuns.value() : []).filter(
+      (run) => run.exerciseId === id,
+    );
+  });
+
   protected readonly dismissing = signal<CopySuggestion | null>(null);
+  /** The confirmation being withdrawn; blocks other confirmation changes like `dismissing`. */
+  protected readonly undoing = signal<DismissedRun | null>(null);
   /** The run just confirmed as real; only its notice animates away, not those left behind on navigation. */
   protected readonly dismissed = signal<CopySuggestion | null>(null);
-  /** Failed "They're real" request, cleared when another exercise is selected. */
+  /** Failed "They were real" or "Suggest again" request, cleared when another exercise is selected. */
   protected readonly dismissError = linkedSignal<string | undefined, string | null>({
     source: this.selectedId,
     computation: () => null,
@@ -169,10 +189,26 @@ export class ProgressPage {
       await this.copyApi.dismiss(suggestion);
       this.dismissed.set(suggestion);
       this.copySuggestions.reload();
+      this.dismissedRuns.reload();
     } catch (error) {
       this.dismissError.set(`Could not save: ${errorMessage(error)}`);
     } finally {
       this.dismissing.set(null);
+    }
+  }
+
+  protected async undoDismissal(run: DismissedRun): Promise<void> {
+    this.undoing.set(run);
+    this.dismissError.set(null);
+    try {
+      await this.copyApi.undo(run);
+      this.dismissed.set(null);
+      this.copySuggestions.reload();
+      this.dismissedRuns.reload();
+    } catch (error) {
+      this.dismissError.set(`Could not save: ${errorMessage(error)}`);
+    } finally {
+      this.undoing.set(null);
     }
   }
 

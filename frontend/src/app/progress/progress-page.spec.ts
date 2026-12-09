@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { COPY_SUGGESTIONS_URL, CopySuggestion } from './copy-suggestions';
+import { COPY_DISMISSALS_URL, COPY_SUGGESTIONS_URL, CopySuggestion, DismissedRun } from './copy-suggestions';
 import { ExcludeRangeDialog } from './exclude-range-dialog';
 import { ProgressPage } from './progress-page';
 import { EXERCISES_URL, ExerciseProgression, ExerciseSummary, progressionUrl } from './progression.models';
@@ -58,15 +58,26 @@ describe('ProgressPage', () => {
 
   afterEach(() => {
     suggestions = [];
+    dismissedRuns = [];
     http.verify();
   });
 
   /** What pending copy-paste suggestion requests are answered with. */
   let suggestions: CopySuggestion[] = [];
+  /** What pending confirmed-run requests are answered with. */
+  let dismissedRuns: DismissedRun[] = [];
+
+  /** Answers the background copy-paste requests: suggestions and runs confirmed as real. */
+  function flushCopyRequests(): void {
+    http.match(COPY_SUGGESTIONS_URL).forEach((request) => request.flush(suggestions));
+    http
+      .match((request) => request.method === 'GET' && request.url === COPY_DISMISSALS_URL)
+      .forEach((request) => request.flush(dismissedRuns));
+  }
 
   async function respond(url: string, body: object): Promise<void> {
     TestBed.tick();
-    http.match(COPY_SUGGESTIONS_URL).forEach((request) => request.flush(suggestions));
+    flushCopyRequests();
     http.expectOne(url).flush(body);
     // Not whenStable(): the next request (the selected exercise) may already be pending.
     await Promise.resolve();
@@ -206,6 +217,12 @@ describe('ProgressPage', () => {
       { weightKg: 40, reps: 3 },
     ],
   };
+  const confirmed: DismissedRun = {
+    exerciseId: 'chest',
+    exerciseName: 'Chest Press',
+    originalDate: '2026-03-03',
+    to: '2026-03-17',
+  };
 
   async function showWithSuggestions(runs: CopySuggestion[]): Promise<void> {
     suggestions = runs;
@@ -246,20 +263,65 @@ describe('ProgressPage', () => {
     dismiss.click();
     await fixture.whenStable();
 
-    const request = http.expectOne(`${COPY_SUGGESTIONS_URL}/dismissals`);
-    expect(request.request.method).toBe('POST');
+    const request = http.expectOne({ method: 'POST', url: COPY_DISMISSALS_URL });
     expect(request.request.body).toEqual({ exerciseId: 'chest', originalDate: '2026-03-03', to: '2026-03-17' });
     request.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => http.expectOne(COPY_SUGGESTIONS_URL).flush([]));
+    suggestions = [];
+    dismissedRuns = [confirmed];
+    await vi.waitFor(() => {
+      TestBed.tick();
+      flushCopyRequests();
+      expect(element.querySelector('app-confirmed-run-note')).not.toBeNull();
+    });
     await fixture.whenStable();
 
     expect(element.querySelector('app-copy-suggestion-notice')).toBeNull();
     expect(element.querySelector('app-copy-marker')).toBeNull();
+    expect(element.querySelector('app-confirmed-run-note')!.textContent).toMatch(
+      /Sessions repeating the Mar 3, 2026 workout, through\s+Mar 17, 2026, were confirmed as real/,
+    );
+  });
+
+  it('suggests a confirmed run again when the confirmation is undone', async () => {
+    dismissedRuns = [confirmed, { ...confirmed, exerciseId: 'leg', exerciseName: 'Leg Press' }];
+    await showWithSuggestions([]);
+    const notes = element.querySelectorAll('app-confirmed-run-note');
+    expect(notes).toHaveLength(1);
+
+    notes[0].querySelector('button')!.click();
+    await fixture.whenStable();
+
+    const request = http.expectOne({ method: 'DELETE', url: `${COPY_DISMISSALS_URL}/chest/2026-03-03` });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    suggestions = [copied];
+    dismissedRuns = [];
+    await vi.waitFor(() => {
+      TestBed.tick();
+      flushCopyRequests();
+      expect(element.querySelector('app-copy-suggestion-notice')).not.toBeNull();
+    });
+
+    expect(element.querySelector('app-confirmed-run-note')).toBeNull();
+  });
+
+  it('keeps the confirmation and explains when undoing it fails', async () => {
+    dismissedRuns = [confirmed];
+    await showWithSuggestions([]);
+
+    element.querySelector<HTMLButtonElement>('app-confirmed-run-note button')!.click();
+    await fixture.whenStable();
+    http
+      .expectOne({ method: 'DELETE', url: `${COPY_DISMISSALS_URL}/chest/2026-03-03` })
+      .flush({ title: 'Not Found', detail: 'Dismissal chest/2026-03-03 not found' }, { status: 404, statusText: '' });
+    await vi.waitFor(() => expect(element.querySelector('.alert')).not.toBeNull());
+
+    expect(element.querySelector('.alert')!.textContent).toContain('Could not save');
+    expect(element.querySelector('app-confirmed-run-note')).not.toBeNull();
   });
 
   it('reports a failed load with the problem detail', async () => {
     TestBed.tick();
-    http.expectOne(COPY_SUGGESTIONS_URL).flush([]);
+    flushCopyRequests();
     http
       .expectOne(EXERCISES_URL)
       .flush({ title: 'Internal Server Error', detail: 'Database unavailable' }, { status: 500, statusText: '' });
