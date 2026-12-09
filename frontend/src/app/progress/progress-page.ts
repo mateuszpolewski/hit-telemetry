@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { DaysAgoPipe } from '../shared/days-ago';
 import { errorMessage, isMissing } from '../shared/problem-detail';
 import { ConfirmedRunNote } from './confirmed-run-note';
 import { CopyMarker } from './copy-marker';
@@ -34,6 +35,7 @@ import { ChartPoint, TrendChart } from './trend-chart';
     CopyMarker,
     CopySuggestionNotice,
     DatePipe,
+    DaysAgoPipe,
     DecimalPipe,
     ExcludeRangeDialog,
     ExercisePicker,
@@ -53,6 +55,9 @@ export class ProgressPage {
   readonly exerciseId = input<string>();
 
   protected readonly exercises = httpResource<ExerciseSummary[]>(() => EXERCISES_URL);
+
+  /** Reference for "4 days ago"; a visit rarely spans midnight, so it is not kept ticking. */
+  protected readonly now = new Date();
 
   /** Exercises still being trained, then those dropped or swapped (the API already sorts them last). */
   protected readonly exerciseGroups = computed(() => {
