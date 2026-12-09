@@ -6,6 +6,7 @@ import dev.polewski.hittelemetry.TestcontainersConfiguration;
 import dev.polewski.hittelemetry.analytics.NewWorkoutSet;
 import dev.polewski.hittelemetry.analytics.WorkoutSetImporter;
 import dev.polewski.hittelemetry.analytics.copies.CopySuggestionMessages.CopySuggestion;
+import dev.polewski.hittelemetry.analytics.copies.CopySuggestionMessages.DismissedRun;
 import dev.polewski.hittelemetry.shared.security.DevAuthenticationFilter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -102,6 +103,39 @@ class CopySuggestionApiIT {
     }
 
     @Test
+    void listsDismissedRunsAndUndoesThem() {
+        importWeekly("Leg Press", 0, 10, "80", 7, null, 0);
+        var suggestion = suggestions(user).getFirst();
+        dismiss(suggestion);
+
+        assertThat(dismissals(user)).containsExactly(new DismissedRun(suggestion.exerciseId(), "Leg Press",
+                suggestion.originalDate(), suggestion.to()));
+        assertThat(dismissals(UUID.randomUUID())).isEmpty();
+
+        var status = api.delete().uri("/api/copy-suggestions/dismissals/{exerciseId}/{originalDate}",
+                        suggestion.exerciseId(), suggestion.originalDate())
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, user.toString())
+                .retrieve().toBodilessEntity().getStatusCode().value();
+
+        assertThat(status).isEqualTo(204);
+        assertThat(dismissals(user)).isEmpty();
+        assertThat(suggestions(user)).containsExactly(suggestion);
+    }
+
+    @Test
+    void undoRejectsUnknownForeignAndMalformedDismissals() {
+        importWeekly("Leg Press", 0, 10, "80", 7, null, 0);
+        var suggestion = suggestions(user).getFirst();
+        dismiss(suggestion);
+        var path = "/api/copy-suggestions/dismissals/" + suggestion.exerciseId() + "/";
+
+        assertThat(undoStatus(path + suggestion.originalDate(), UUID.randomUUID())).isEqualTo(404);
+        assertThat(undoStatus(path + suggestion.from(), user)).isEqualTo(404);
+        assertThat(undoStatus(path + "yesterday", user)).isEqualTo(400);
+        assertThat(dismissals(user)).hasSize(1);
+    }
+
+    @Test
     void rejectsInvalidAndForeignDismissals() {
         importWeekly("Leg Press", 0, 10, "80", 7, null, 0);
         var exerciseId = suggestions(user).getFirst().exerciseId().toString();
@@ -119,6 +153,29 @@ class CopySuggestionApiIT {
         return api.get().uri("/api/copy-suggestions")
                 .header(DevAuthenticationFilter.DEV_USER_HEADER, asUser.toString())
                 .retrieve().body(new ParameterizedTypeReference<>() {});
+    }
+
+    private List<DismissedRun> dismissals(UUID asUser) {
+        return api.get().uri("/api/copy-suggestions/dismissals")
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, asUser.toString())
+                .retrieve().body(new ParameterizedTypeReference<>() {});
+    }
+
+    private void dismiss(CopySuggestion suggestion) {
+        request(api.post().uri("/api/copy-suggestions/dismissals"), Map.of(
+                "exerciseId", suggestion.exerciseId().toString(),
+                "originalDate", suggestion.originalDate().toString(),
+                "to", suggestion.to().toString()))
+                .retrieve().toBodilessEntity();
+    }
+
+    private int undoStatus(String path, UUID asUser) {
+        return api.delete().uri(path)
+                .header(DevAuthenticationFilter.DEV_USER_HEADER, asUser.toString())
+                .exchange((_, response) -> {
+                    assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+                    return response.getStatusCode().value();
+                });
     }
 
     private RestClient.RequestBodySpec request(RestClient.RequestBodySpec spec, Map<String, ?> body) {

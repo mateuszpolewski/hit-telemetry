@@ -213,6 +213,8 @@ curl -s localhost:8080/api/imports/<job-id>
 | `PUT` | `/api/exercises/{id}/performed` | Mark every set of an exercise in a date range (`{"from", "to", "performed"}`) |
 | `GET` | `/api/copy-suggestions` | Runs of identical sessions that look copied forward |
 | `POST` | `/api/copy-suggestions/dismissals` | Stop suggesting a run the athlete confirmed as real |
+| `GET` | `/api/copy-suggestions/dismissals` | Runs confirmed as real, most recent first |
+| `DELETE` | `/api/copy-suggestions/dismissals/{exerciseId}/{originalDate}` | Undo a confirmation so the run is suggested again |
 | `GET` | `/api/year-reviews` | Years with workouts, most recent first |
 | `GET` | `/api/year-reviews/{year}` | Year in review: weekly rhythm, frequency phases, rests, e1RM gains, records and plateaus |
 
