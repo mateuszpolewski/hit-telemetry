@@ -36,6 +36,9 @@
                 <span class="exercise-meta">
                   <app-trend-badge [status]="exercise.trend.status" />
                   <span class="muted">
+                    <span class="last-trained">
+                      {{ exercise.lastSessionDate | daysAgo: now : 'narrow' }}
+                    </span>
                     @if (copiesByExercise().get(exercise.id); as copies) {
                       <app-copy-marker [count]="copies" />
                     }
@@ -170,7 +173,12 @@
             <div class="stat">
               <dt class="label">Sessions</dt>
               <dd class="stat-value">{{ s.sessionCount }}</dd>
-              <dd class="stat-note">Last on {{ s.lastDate | date: 'mediumDate' }}</dd>
+              <dd class="stat-note">
+                Last on {{ s.lastDate | date: 'mediumDate' }}
+                @if (s.lastDate) {
+                  · {{ s.lastDate | daysAgo: now }}
+                }
+              </dd>
             </div>
           </dl>
 

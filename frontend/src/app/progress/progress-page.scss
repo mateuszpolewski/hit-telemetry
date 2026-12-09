@@ -113,6 +113,12 @@
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
+
+  /* Floated so it shares the meta line instead of taking a grid column and wrapping the counts. */
+  .last-trained {
+    float: right;
+    margin-left: 0.5rem;
+  }
 }
 
 /* ---- Detail ---- */

@@ -5,6 +5,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { COPY_DISMISSALS_URL, COPY_SUGGESTIONS_URL, CopySuggestion, DismissedRun } from './copy-suggestions';
 import { ExcludeRangeDialog } from './exclude-range-dialog';
+import { daysAgo } from '../shared/days-ago';
 import { ProgressPage } from './progress-page';
 import { EXERCISES_URL, ExerciseProgression, ExerciseSummary, progressionUrl } from './progression.models';
 
@@ -99,6 +100,18 @@ describe('ProgressPage', () => {
     expect(element.querySelector('[role=status]')?.textContent).toContain('No new e1RM record in 3 sessions');
     expect(element.querySelector('[aria-current=page]')?.textContent).toContain('Chest Press');
     expect(element.querySelectorAll('app-trend-chart')).toHaveLength(3);
+  });
+
+  it('tells how long ago each exercise was last trained', async () => {
+    await respond(EXERCISES_URL, [chestPress, legPress]);
+    await respond(progressionUrl('chest'), progression(chestPress));
+
+    const labels = [...element.querySelectorAll('.exercise-list .last-trained')].map((label) =>
+      label.textContent!.trim(),
+    );
+    expect(labels).toEqual([0, 1].map(() => daysAgo('2026-03-24', new Date(), 'en-US', 'narrow')));
+    const sessionsNote = element.querySelectorAll('.stat-note')[2].textContent!.replace(/\s+/g, ' ');
+    expect(sessionsNote).toContain(`Last on Mar 17, 2026 · ${daysAgo('2026-03-17', new Date(), 'en-US')}`);
   });
 
   it('shows the exercise named in the route', async () => {
