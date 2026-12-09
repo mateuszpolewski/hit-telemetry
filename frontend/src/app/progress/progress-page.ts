@@ -15,6 +15,7 @@ import {
   SessionPoint,
 } from './progression.models';
 import { ExcludeRangeDialog, RangeApplied } from './exclude-range-dialog';
+import { RecordHistory } from './record-history';
 import { SessionDrawer } from './session-drawer';
 import { TrendBadge } from './trend-badge';
 import { ChartPoint, TrendChart } from './trend-chart';
@@ -28,6 +29,7 @@ import { ChartPoint, TrendChart } from './trend-chart';
     DecimalPipe,
     ExcludeRangeDialog,
     ExercisePicker,
+    RecordHistory,
     RouterLink,
     SessionDrawer,
     TrendBadge,
