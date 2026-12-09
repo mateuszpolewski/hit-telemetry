@@ -24,8 +24,9 @@ app, and HIT Telemetry ingests it idempotently, normalizes exercise names, compu
 - **Progress** — per exercise: e1RM, working weight and time under tension over time on charts that share
   one crosshair, personal records marked, and a trend badge: *progressing*, *plateau* (no record in three
   sessions), or *inactive* (not trained for six weeks before your latest workout, i.e. dropped or swapped).
-  Every value is also available as a table.
-- **Session drawer** — open any workout from a chart or the table to see every set of that day, with the
+  A record history lists each personal record with the e1RM it added and how many sessions it took, and
+  every value is also available as a table.
+- **Session drawer** — open any workout from a chart, the record history or the table to see every set of that day, with the
   exercise you came from highlighted. Add time under tension per set and post-workout notes, or mark a set
   as *not performed*.
 - **Clean up copied workouts** — tracking apps make it easy to copy last week's workout forward and never

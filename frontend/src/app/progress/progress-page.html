@@ -198,6 +198,12 @@
             }
           </div>
 
+          <app-record-history
+            animate.enter="enter-rise"
+            [sessions]="exercise.sessions"
+            (open)="openSessionId.set($event)"
+          />
+
           <div class="table-toggle">
             <button
               type="button"

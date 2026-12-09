@@ -233,6 +233,24 @@ table {
   }
 }
 
+/* A date or label that opens something, styled as an underlined link rather than a button. */
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+
+  &:hover {
+    background: none;
+    text-decoration-color: var(--accent);
+  }
+}
+
 /* No background scrolling behind a modal dialog. */
 :root:has(dialog[open]) {
   overflow: hidden;
